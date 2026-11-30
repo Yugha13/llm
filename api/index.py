@@ -38,6 +38,12 @@ class handler(BaseHTTPRequestHandler):
     def send_json(self, status, value):
         self.send_content(status, "application/json; charset=utf-8", json.dumps(value, ensure_ascii=False).encode())
 
+    def do_HEAD(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
     def do_GET(self):
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/")
