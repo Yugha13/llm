@@ -92,5 +92,49 @@
     "expected_codes": [],
     "expected_dates": ["2026-11-22"],
     "key_facts": ["10.1 g/dL", "8 ng/mL"]
+  },
+  {
+    "id": "asthma-exacerbation",
+    "name": "Asthma exacerbation & anxiety",
+    "description": "Acute respiratory symptoms treated in observation with outpatient follow-up.",
+    "documents": [
+      {
+        "kind": "Physician note",
+        "title": "Emergency note",
+        "date": "2026-11-20",
+        "text": "Presented with wheezing, chest tightness, and shortness of breath.\nAssessment:\n1. Asthma, unspecified.\n2. Generalized anxiety disorder.\nPlan: Nebulized albuterol administered."
+      },
+      {
+        "kind": "Discharge summary",
+        "title": "Observation discharge",
+        "date": "2026-11-21",
+        "text": "Hospital course: Wheezing resolved with bronchodilator therapy.\nDischarge diagnoses:\n- Asthma, unspecified.\n- Generalized anxiety disorder.\nDisposition: Discharged home with inhaler prescription."
+      }
+    ],
+    "expected_codes": ["F41.1", "J45.909"],
+    "expected_dates": ["2026-11-20", "2026-11-21"],
+    "key_facts": ["wheezing", "chest tightness", "bronchodilator therapy", "discharged home"]
+  },
+  {
+    "id": "cardio-consult",
+    "name": "Cardiology inpatient consultation",
+    "description": "Patient with arrhythmia and volume overload managed during hospitalization.",
+    "documents": [
+      {
+        "kind": "Physician note",
+        "title": "Cardiology consult",
+        "date": "2026-11-15",
+        "text": "Presented with rapid palpitations and bilateral leg swelling.\nAssessment:\n- Atrial fibrillation.\n- Congestive heart failure.\nPlan: Rate control and diuresis initiated."
+      },
+      {
+        "kind": "Discharge summary",
+        "title": "Discharge summary",
+        "date": "2026-11-17",
+        "text": "Hospital course: Heart rhythm controlled and fluid overload improved.\nDischarge diagnoses:\n- Atrial fibrillation.\n- Heart failure, unspecified.\n- Essential hypertension.\nDisposition: Discharged home with outpatient cardiology follow-up."
+      }
+    ],
+    "expected_codes": ["I10", "I48.91", "I50.9"],
+    "expected_dates": ["2026-11-15", "2026-11-17"],
+    "key_facts": ["palpitations", "leg swelling", "fluid overload improved", "discharged home"]
   }
 ]

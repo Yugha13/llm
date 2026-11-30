@@ -174,6 +174,12 @@ def baseline_highlights(event):
     return [span for span in unique if span.id in highlights]
 
 
+UNCONFIRMED_PREFIX = re.compile(
+    r"\b(?:differential|possible|probable|suspected|questionable|rule\s*out|r/o|eval(?:uate)?\s*(?:for|of)?)\b",
+    re.IGNORECASE,
+)
+
+
 def evidence(document, span):
     return {"document_id": document.id, "title": document.title, "line": span.line, "quote": span.quote}
 
@@ -195,15 +201,45 @@ def suggest_codes(events):
                 denial = rf"(?:\b(?:no (?:evidence of )?|negative for |ruled out )\b{term}\b|\b{term}\s+(?:was |is )?(?:ruled out|excluded|absent)\b)"
                 if re.search(denial, statement, re.IGNORECASE):
                     excluded.add(code)
-                if diagnosis.casefold() in row["terms"] and (
-                    DIAGNOSIS_SECTION.search(span.section) or diagnosis != statement
-                ):
-                    priority = (event.date or "", event.document.kind == "Discharge summary")
-                    if code not in confirmed or priority > confirmed[code][0]:
-                        confirmed[code] = (priority, {
-                            "code": code, "description": row["description"],
-                            "evidence": evidence(event.document, span),
-                        })
+
+            is_diagnostic = bool(DIAGNOSIS_SECTION.search(span.section)) or (diagnosis != statement)
+            if not is_diagnostic:
+                continue
+
+            clauses = [c.strip() for c in re.split(r"[,;]|\band\b", diagnosis) if c.strip()]
+            candidates = [diagnosis] + clauses
+
+            matched_codes_for_span = set()
+            for cand in candidates:
+                cand_clean = BULLET.sub("", cand).rstrip(".!; ").strip()
+                if UNCONFIRMED_PREFIX.search(cand_clean):
+                    continue
+                cand_lower = cand_clean.casefold()
+                for row in CODEBOOK:
+                    code = row["code"]
+                    if code == "E11.9" and re.search(r"\bwith (?:a )?complications?\b", cand_lower):
+                        continue
+                    if code == "K21.9" and re.search(r"\bwith esophagitis\b", cand_lower):
+                        continue
+                    if cand_lower in row["terms"]:
+                        matched_codes_for_span.add(code)
+                    else:
+                        for term in row["terms"]:
+                            if re.search(rf"\b{re.escape(term)}\b", cand_lower):
+                                matched_codes_for_span.add(code)
+                                break
+
+            if "D50.9" in matched_codes_for_span and "D64.9" in matched_codes_for_span:
+                matched_codes_for_span.remove("D64.9")
+
+            for code in matched_codes_for_span:
+                row = next(r for r in CODEBOOK if r["code"] == code)
+                priority = (event.date or "", event.document.kind == "Discharge summary")
+                if code not in confirmed or priority > confirmed[code][0]:
+                    confirmed[code] = (priority, {
+                        "code": code, "description": row["description"],
+                        "evidence": evidence(event.document, span),
+                    })
     return [confirmed[code][1] for code in sorted(confirmed.keys() - excluded)]
 
 

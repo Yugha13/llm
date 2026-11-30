@@ -62,7 +62,10 @@
             <h2 id="results-heading">Analysis results</h2>
             <p id="result-context">Dated summaries and diagnosis evidence.</p>
           </div>
-          <button class="button export-button" id="export" type="button" disabled><span aria-hidden="true">↓</span> Export JSON</button>
+          <div class="actions-group" style="display: flex; gap: 8px;">
+            <button class="button copy-button" id="copy" type="button" disabled title="Copy clinical summary and codes"><span aria-hidden="true">📋</span> Copy</button>
+            <button class="button export-button" id="export" type="button" disabled><span aria-hidden="true">↓</span> Export JSON</button>
+          </div>
         </div>
 
         <div id="result-status" class="result-status" role="status" hidden></div>
@@ -102,7 +105,11 @@
         </div>
         <label class="title-label">Title <span>(optional)</span></label>
         <input class="title-input" type="text" maxlength="100" placeholder="e.g. Admission note">
-        <div class="text-heading"><label class="text-label">Record text</label><button type="button" class="link-button upload">Upload .txt</button></div>
+        <div class="text-heading">
+          <label class="text-label">Record text</label>
+          <span class="char-count" style="font-size: 11px; color: var(--muted); margin-left: auto; margin-right: 12px; align-self: center;"></span>
+          <button type="button" class="link-button upload">Upload .txt</button>
+        </div>
         <input class="file-input" type="file" accept=".txt,text/plain" hidden>
         <textarea class="text-input" rows="6" placeholder="Paste a synthetic note, discharge summary, or lab report."></textarea>
         <p class="file-message field-help" aria-live="polite" hidden></p>

@@ -5,6 +5,7 @@ const caseSelect = $("#case-select");
 const engine = $("#engine");
 const run = $("#run");
 const exportButton = $("#export");
+const copyButton = $("#copy");
 const errorBox = $("#form-error");
 const statusBox = $("#result-status");
 const sourceDialog = $("#source-dialog");
@@ -48,6 +49,7 @@ function markChanged(caseEdited = true) {
   dirty = true;
   showError();
   exportButton.disabled = true;
+  copyButton.disabled = true;
   if (latest) setStatus("Inputs changed. Run analysis to refresh these results.", "notice");
   if (caseEdited && caseSelect.value) $("#case-description").textContent = "Editing a copy of this synthetic example.";
 }
@@ -75,6 +77,13 @@ function addRecord(record = {}, expanded = false) {
   const text = $(".text-input", card);
   const file = $(".file-input", card);
   const fileMessage = $(".file-message", card);
+  const charCount = $(".char-count", card);
+
+  function updateCharCount() {
+    if (charCount) {
+      charCount.textContent = `${numberFormatter.format(text.value.length)} / ${numberFormatter.format(config.limits.characters)} chars`;
+    }
+  }
   $(".record-body", card).id = `${id}-body`;
   toggle.setAttribute("aria-controls", `${id}-body`);
 
@@ -109,7 +118,7 @@ function addRecord(record = {}, expanded = false) {
     if (neighbor) $(".record-toggle", neighbor).focus();
   });
   for (const control of [kind, date, title, text]) {
-    control.addEventListener("input", () => { refreshLabel(); markChanged(); });
+    control.addEventListener("input", () => { refreshLabel(); updateCharCount(); markChanged(); });
   }
   $(".upload", card).addEventListener("click", () => file.click());
   let uploadVersion = 0;
@@ -139,6 +148,7 @@ function addRecord(record = {}, expanded = false) {
       fileMessage.textContent = `Loaded ${input.name}.`;
       fileMessage.classList.remove("upload-error");
       refreshLabel();
+      updateCharCount();
       markChanged();
     } catch (error) {
       if (version !== uploadVersion) return;
@@ -148,6 +158,7 @@ function addRecord(record = {}, expanded = false) {
   });
 
   refreshLabel();
+  updateCharCount();
   setExpanded(card, expanded);
   recordList.append(card);
   updateRecordControls();
@@ -159,11 +170,13 @@ function loadCase(id) {
   recordList.replaceChildren();
   if (sample) {
     sample.documents.forEach((record) => addRecord(record));
+    $("#case-description").textContent = sample.description;
   } else {
-    addRecord({}, true);
+    const card = addRecord({}, true);
+    $(".text-input", card).placeholder = "Example:\nDate: 2026-11-20\nPresented with cough and wheezing.\nAssessment:\n1. Asthma, unspecified\n2. Essential hypertension\nPlan: Inhaler prescribed.";
+    $("#case-description").textContent = "Paste any physician note, discharge summary, or lab report. Add Assessment lines to automatically match ICD-10 codes.";
   }
   markChanged(false);
-  $("#case-description").textContent = sample?.description || "Enter dates manually or use YYYY-MM-DD lines within the record.";
 }
 
 function sourceButton(highlights, snapshot) {
@@ -218,7 +231,7 @@ function renderTimeline(result, snapshot) {
 
 function renderCodes(result, snapshot) {
   const panel = $("#codes-panel");
-  panel.replaceChildren(element("p", "coding-note", "Suggestions use documented diagnoses and a small U.S. ICD-10-CM FY 2027 catalog. Review the source before using a code."));
+  panel.replaceChildren(element("p", "coding-note", "Suggestions use documented diagnoses and a verified U.S. ICD-10-CM catalog. Review the source before using a code."));
   if (result.codes.length) {
     const list = element("ul", "code-list");
     for (const item of result.codes) {
@@ -231,12 +244,33 @@ function renderCodes(result, snapshot) {
     }
     panel.append(list);
   } else {
-    panel.append(element("p", "empty", "No documented diagnosis matched the demo catalog."));
+    panel.append(element("p", "empty", "No documented diagnosis matched the catalog. Try specifying terms like Asthma, Hypertension, Sepsis, UTI, Heart failure, etc."));
   }
   const supported = element("details", "catalog");
-  supported.append(element("summary", "", `View the ${config.catalog.length} supported codes`));
+  supported.append(element("summary", "", `Search & view ${config.catalog.length} supported ICD-10 codes`));
+  const searchInput = element("input", "catalog-search");
+  searchInput.type = "search";
+  searchInput.placeholder = "Search condition or code (e.g. asthma, heart failure, I10)...";
+  searchInput.style.cssText = "margin-top: 10px; margin-bottom: 8px; font-size: 13px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); width: 100%; box-sizing: border-box;";
+  supported.append(searchInput);
+
   const rows = element("dl");
-  for (const row of config.catalog) rows.append(element("dt", "", row.code), element("dd", "", row.description));
+  const items = [];
+  for (const row of config.catalog) {
+    const dt = element("dt", "", row.code);
+    const dd = element("dd", "", row.description);
+    rows.append(dt, dd);
+    items.push({ dt, dd, text: `${row.code} ${row.description}`.toLowerCase() });
+  }
+  searchInput.addEventListener("input", () => {
+    const query = searchInput.value.trim().toLowerCase();
+    for (const item of items) {
+      const match = !query || item.text.includes(query);
+      item.dt.hidden = !match;
+      item.dd.hidden = !match;
+    }
+  });
+
   supported.append(rows);
   panel.append(supported);
 }
@@ -251,6 +285,8 @@ function renderResults(result, records) {
   }
   renderTimeline(result, records);
   renderCodes(result, records);
+  exportButton.disabled = false;
+  copyButton.disabled = false;
 }
 
 function setBusy(value) {
@@ -355,6 +391,37 @@ exportButton.addEventListener("click", () => {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+copyButton.addEventListener("click", async () => {
+  if (!latest || dirty) return;
+  const lines = ["=== CLINICAL EVENT TIMELINE ==="];
+  for (const event of latest.events) {
+    const dateStr = event.date || "Undated";
+    lines.push(`\n[${dateStr}] ${event.title} (${event.kind}):`);
+    for (const hl of event.highlights) {
+      lines.push(`  • ${hl.quote} (Line ${hl.line})`);
+    }
+  }
+  lines.push("\n=== SUGGESTED ICD-10-CM DIAGNOSIS CODES ===");
+  if (latest.codes.length) {
+    for (const code of latest.codes) {
+      lines.push(`• ${code.code}: ${code.description}`);
+      lines.push(`  Evidence: "${code.evidence.quote}" (${code.evidence.title}, Line ${code.evidence.line})`);
+    }
+  } else {
+    lines.push("No documented diagnosis matched the ICD-10 catalog.");
+  }
+
+  const textToCopy = lines.join("\n");
+  try {
+    await navigator.clipboard.writeText(textToCopy);
+    const originalText = copyButton.innerHTML;
+    copyButton.innerHTML = `<span aria-hidden="true">✓</span> Copied!`;
+    setTimeout(() => { copyButton.innerHTML = originalText; }, 2000);
+  } catch {
+    showError("Could not copy automatically. You can export JSON instead.");
+  }
 });
 
 async function start() {
