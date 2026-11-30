@@ -1,0 +1,376 @@
+const $ = (selector, root = document) => root.querySelector(selector);
+const form = $("#records-form");
+const recordList = $("#records");
+const caseSelect = $("#case-select");
+const engine = $("#engine");
+const run = $("#run");
+const exportButton = $("#export");
+const errorBox = $("#form-error");
+const statusBox = $("#result-status");
+const sourceDialog = $("#source-dialog");
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const dayFormatter = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
+const numberFormatter = new Intl.NumberFormat("en");
+
+let config;
+let nextRecordId = 1;
+let latest;
+let busy = false;
+let dirty = false;
+let inputVersion = 0;
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function formattedDate(date) {
+  if (!date) return "Undated";
+  const day = new Date(`${date}T00:00:00Z`);
+  return Number.isNaN(day.getTime()) ? date : dayFormatter.format(day);
+}
+
+function setStatus(message = "", tone = "") {
+  statusBox.textContent = message;
+  statusBox.dataset.tone = tone;
+  statusBox.hidden = !message;
+}
+
+function showError(message = "") {
+  errorBox.textContent = message;
+  errorBox.hidden = !message;
+}
+
+function markChanged(caseEdited = true) {
+  inputVersion += 1;
+  dirty = true;
+  showError();
+  exportButton.disabled = true;
+  if (latest) setStatus("Inputs changed. Run analysis to refresh these results.", "notice");
+  if (caseEdited && caseSelect.value) $("#case-description").textContent = "Editing a copy of this synthetic example.";
+}
+
+function setExpanded(card, expanded) {
+  $(".record-toggle", card).setAttribute("aria-expanded", String(expanded));
+  $(".record-body", card).hidden = !expanded;
+}
+
+function updateRecordControls() {
+  const count = recordList.children.length;
+  $("#document-count").textContent = `${count} ${count === 1 ? "record" : "records"}`;
+  $("#add-record").disabled = busy || count >= config.limits.documents;
+  for (const button of recordList.querySelectorAll(".remove-record")) button.hidden = count === 1;
+}
+
+function addRecord(record = {}, expanded = false) {
+  const card = $("#record-template").content.firstElementChild.cloneNode(true);
+  const id = `record-${nextRecordId++}`;
+  const toggle = $(".record-toggle", card);
+  const remove = $(".remove-record", card);
+  const kind = $(".kind", card);
+  const date = $(".record-date", card);
+  const title = $(".title-input", card);
+  const text = $(".text-input", card);
+  const file = $(".file-input", card);
+  const fileMessage = $(".file-message", card);
+  $(".record-body", card).id = `${id}-body`;
+  toggle.setAttribute("aria-controls", `${id}-body`);
+
+  for (const [label, control, suffix] of [
+    [".kind-label", kind, "kind"], [".date-label", date, "date"],
+    [".title-label", title, "title"], [".text-label", text, "text"],
+  ]) {
+    control.id = `${id}-${suffix}`;
+    $(label, card).htmlFor = control.id;
+  }
+  for (const item of config.kinds) kind.add(new Option(item, item));
+  kind.value = record.kind || config.kinds[0];
+  date.value = record.date || "";
+  title.value = record.title || "";
+  text.value = record.text || "";
+  text.maxLength = config.limits.characters;
+
+  function refreshLabel() {
+    const name = title.value.trim() || kind.value;
+    $(".record-title", card).textContent = name;
+    $(".record-meta", card).textContent = `${kind.value} · ${date.value ? formattedDate(date.value) : "Date from text if available"}`;
+    remove.setAttribute("aria-label", `Remove ${name}`);
+    card.dataset.kind = kind.value;
+  }
+
+  toggle.addEventListener("click", () => setExpanded(card, $(".record-body", card).hidden));
+  remove.addEventListener("click", () => {
+    const neighbor = card.nextElementSibling || card.previousElementSibling;
+    card.remove();
+    updateRecordControls();
+    markChanged();
+    if (neighbor) $(".record-toggle", neighbor).focus();
+  });
+  for (const control of [kind, date, title, text]) {
+    control.addEventListener("input", () => { refreshLabel(); markChanged(); });
+  }
+  $(".upload", card).addEventListener("click", () => file.click());
+  let uploadVersion = 0;
+  file.addEventListener("change", async () => {
+    const input = file.files[0];
+    if (!input) return;
+    const version = ++uploadVersion;
+    file.value = "";
+    fileMessage.hidden = false;
+    try {
+      if (!/\.txt$/i.test(input.name) || input.size > config.limits.characters * 4 + 3) {
+        throw new Error(`Choose a .txt file with at most ${numberFormatter.format(config.limits.characters)} characters.`);
+      }
+      const bytes = await input.arrayBuffer();
+      if (version !== uploadVersion || !card.isConnected) return;
+      let content;
+      try {
+        content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      } catch {
+        throw new Error("Save the .txt file as UTF-8 and upload it again.");
+      }
+      if (!content.trim() || content.includes("\0") || content.length > config.limits.characters) {
+        throw new Error(`Choose a non-empty text file with at most ${numberFormatter.format(config.limits.characters)} characters.`);
+      }
+      text.value = content;
+      if (!title.value.trim()) title.value = input.name.replace(/\.txt$/i, "").slice(0, 100);
+      fileMessage.textContent = `Loaded ${input.name}.`;
+      fileMessage.classList.remove("upload-error");
+      refreshLabel();
+      markChanged();
+    } catch (error) {
+      if (version !== uploadVersion) return;
+      fileMessage.textContent = error.message || "This file could not be read.";
+      fileMessage.classList.add("upload-error");
+    }
+  });
+
+  refreshLabel();
+  setExpanded(card, expanded);
+  recordList.append(card);
+  updateRecordControls();
+  return card;
+}
+
+function loadCase(id) {
+  const sample = config.cases.find((candidate) => candidate.id === id);
+  recordList.replaceChildren();
+  if (sample) {
+    sample.documents.forEach((record) => addRecord(record));
+  } else {
+    addRecord({}, true);
+  }
+  markChanged(false);
+  $("#case-description").textContent = sample?.description || "Enter dates manually or use YYYY-MM-DD lines within the record.";
+}
+
+function sourceButton(highlights, snapshot) {
+  const label = highlights.length === 1 ? `View source · line ${highlights[0].line}` : "View source";
+  const button = element("button", "link-button source-button", label);
+  button.type = "button";
+  button.append(element("span", "source-arrow", " ↗"));
+  button.lastChild.setAttribute("aria-hidden", "true");
+  button.addEventListener("click", () => {
+    const first = highlights[0];
+    const record = snapshot[Number(first.document_id.slice(1)) - 1];
+    $("#source-heading").textContent = first.title;
+    $("#source-meta").textContent = record.kind;
+    $("#source-excerpts").replaceChildren(...highlights.map((item) => {
+      const excerpt = element("blockquote", "excerpt");
+      excerpt.append(element("span", "line-label", `Line ${item.line}`), element("p", "", item.quote));
+      return excerpt;
+    }));
+    $("#source-text").textContent = record.text;
+    sourceDialog.showModal();
+    $(".dialog-body", sourceDialog).scrollTop = 0;
+  });
+  return button;
+}
+
+function renderTimeline(result, snapshot) {
+  const timeline = element("ol", "timeline");
+  for (const event of result.events) {
+    const entry = element("li", "timeline-entry");
+    const dateLine = element("div", "timeline-date");
+    const date = element(event.date ? "time" : "span", "", formattedDate(event.date));
+    if (event.date) date.dateTime = event.date;
+    dateLine.append(date, element("span", "type-label", event.kind));
+
+    const content = element("div", "timeline-card");
+    content.append(element("h3", "", event.title));
+    const highlights = element("ul", "highlights");
+    for (const item of event.highlights) highlights.append(element("li", "", item.quote));
+    content.append(highlights);
+
+    const actions = element("div", "timeline-actions");
+    actions.append(sourceButton(event.highlights, snapshot));
+    if (result.engine === "ollama" && event.selected_by === "baseline") {
+      actions.append(element("span", "baseline-label", "Baseline selection"));
+    }
+    content.append(actions);
+    entry.append(dateLine, content);
+    timeline.append(entry);
+  }
+  $("#timeline-panel").replaceChildren(timeline);
+}
+
+function renderCodes(result, snapshot) {
+  const panel = $("#codes-panel");
+  panel.replaceChildren(element("p", "coding-note", "Suggestions use documented diagnoses and a small U.S. ICD-10-CM FY 2027 catalog. Review the source before using a code."));
+  if (result.codes.length) {
+    const list = element("ul", "code-list");
+    for (const item of result.codes) {
+      const card = element("li", "code-card");
+      const heading = element("div", "code-heading");
+      heading.append(element("span", "code-chip", item.code), element("h3", "", item.description));
+      const quote = element("blockquote", "excerpt", item.evidence.quote);
+      card.append(heading, quote, sourceButton([item.evidence], snapshot));
+      list.append(card);
+    }
+    panel.append(list);
+  } else {
+    panel.append(element("p", "empty", "No documented diagnosis matched the demo catalog."));
+  }
+  const supported = element("details", "catalog");
+  supported.append(element("summary", "", `View the ${config.catalog.length} supported codes`));
+  const rows = element("dl");
+  for (const row of config.catalog) rows.append(element("dt", "", row.code), element("dd", "", row.description));
+  supported.append(rows);
+  panel.append(supported);
+}
+
+function renderResults(result, records) {
+  latest = result;
+  const mode = result.engine === "ollama" ? `Ollama · ${result.model}` : "Rule-based baseline";
+  $("#result-context").textContent = `${mode} · ${result.document_count} ${result.document_count === 1 ? "record" : "records"}`;
+  for (const [selector, count] of [["#timeline-count", result.events.length], ["#codes-count", result.codes.length]]) {
+    $(selector).textContent = count;
+    $(selector).hidden = false;
+  }
+  renderTimeline(result, records);
+  renderCodes(result, records);
+}
+
+function setBusy(value) {
+  busy = value;
+  caseSelect.disabled = value;
+  engine.disabled = value;
+  run.disabled = value;
+  run.firstChild.textContent = value ? "Analyzing records… " : "Run analysis ";
+  exportButton.disabled = value || !latest || dirty;
+  for (const control of recordList.querySelectorAll("input, textarea, select, .remove-record, .upload")) control.disabled = value;
+  updateRecordControls();
+}
+
+async function analyzeRecords(showResults = false) {
+  if (busy || !config) return;
+  showError();
+  const records = [];
+  for (const card of recordList.children) {
+    const text = $(".text-input", card);
+    if (!text.value.trim()) {
+      setExpanded(card, true);
+      text.focus();
+      showError("Enter text for each record or remove the empty record.");
+      return;
+    }
+    records.push({ kind: $(".kind", card).value, date: $(".record-date", card).value,
+      title: $(".title-input", card).value, text: text.value });
+  }
+  if (records.reduce((total, record) => total + record.text.length, 0) > config.limits.total) {
+    showError(`Keep the combined record text under ${numberFormatter.format(config.limits.total)} characters.`);
+    return;
+  }
+
+  const mode = engine.value;
+  const submittedVersion = inputVersion;
+  setBusy(true);
+  setStatus(mode === "ollama" ? "Ollama is selecting evidence from the records…" : "Analyzing records…", "working");
+  try {
+    const response = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ engine: mode, documents: records }) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Analysis failed. Check the records and try again.");
+    renderResults(result, records);
+    dirty = submittedVersion !== inputVersion;
+    if (dirty) {
+      setStatus("Inputs changed. Run analysis to refresh these results.", "notice");
+    } else if (mode === "ollama") {
+      const count = result.model_event_count;
+      setStatus(`Ollama selected highlights for ${count} of ${result.events.length} events.`, count === result.events.length ? "success" : "notice");
+    } else {
+      setStatus();
+    }
+    if (showResults && matchMedia("(max-width: 690px)").matches) $(".output-panel").scrollIntoView();
+  } catch (error) {
+    showError(error.message === "Failed to fetch" ? "The app server could not be reached. Restart the app and try again." : error.message);
+    setStatus(latest ? "Showing the previous successful analysis." : "Analysis could not be completed.", "notice");
+  } finally {
+    setBusy(false);
+  }
+}
+
+form.addEventListener("submit", (event) => { event.preventDefault(); void analyzeRecords(true); });
+caseSelect.addEventListener("change", () => loadCase(caseSelect.value));
+engine.addEventListener("change", () => {
+  markChanged(false);
+  $("#engine-help").textContent = engine.value === "ollama" ? `Uses ${config.model} to select source excerpts.` : "Uses fixed rules to select source excerpts.";
+});
+$("#add-record").addEventListener("click", () => {
+  const card = addRecord({}, true);
+  markChanged();
+  $(".kind", card).focus();
+});
+
+function activateTab(active, focus = false) {
+  for (const tab of tabs) {
+    const selected = tab === active;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+  }
+  if (focus) active.focus();
+}
+
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => activateTab(tab));
+  tab.addEventListener("keydown", (event) => {
+    const target = { ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    activateTab(tabs[target], true);
+  });
+});
+
+exportButton.addEventListener("click", () => {
+  if (!latest || dirty) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(latest, null, 2)], { type: "application/json" }));
+  const link = element("a");
+  link.href = url;
+  link.download = "clinical-notes-analysis.json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+async function start() {
+  try {
+    const response = await fetch("/api/config");
+    if (!response.ok) throw new Error();
+    config = await response.json();
+    for (const sample of config.cases) caseSelect.add(new Option(sample.name, sample.id));
+    caseSelect.add(new Option("Start a blank case", ""));
+    caseSelect.value = config.cases[0].id;
+    setBusy(false);
+    loadCase(caseSelect.value);
+    await analyzeRecords();
+  } catch {
+    setStatus("The classroom examples could not load. Restart the app and refresh this page.", "notice");
+  }
+}
+
+void start();

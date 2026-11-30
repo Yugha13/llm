@@ -54,7 +54,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, self.server.config)
         elif self.path in ASSETS:
             file, content_type = ASSETS[self.path]
-            self.send_content(200, content_type, (ROOT / "frontend" / file).read_bytes())
+            static_dir = ROOT / "public" if (ROOT / "public" / file).exists() else ROOT / "frontend"
+            self.send_content(200, content_type, (static_dir / file).read_bytes())
         elif self.path == "/favicon.ico":
             self.send_content(204, "image/x-icon", b"")
         else:

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/api/config", "destination": "/api/config.py" },
+    { "source": "/api/analyze", "destination": "/api/analyze.py" },
+    { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/styles.css", "destination": "/styles.css" },
+    { "source": "/app.js", "destination": "/app.js" },
+    { "source": "/", "destination": "/index.html" }
+  ],
+  "functions": {
+    "api/**/*.py": {
+      "includeFiles": "data/**"
+    }
+  }
+}

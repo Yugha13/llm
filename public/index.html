@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Clinical Notes Lab</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="wordmark"><span class="brand-mark" aria-hidden="true"></span>Clinical Notes Lab</div>
+      <span class="classroom"><span aria-hidden="true"></span>Synthetic records only</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="shell hero-inner">
+        <p class="eyebrow">Clinical NLP classroom project</p>
+        <h1 id="page-title">Automated medical record<br class="hero-break"> summarization &amp; clinical coding</h1>
+        <p>Turn physician notes, discharge summaries, and lab reports into a chronological timeline and evidence-backed ICD-10-CM code suggestions.</p>
+      </div>
+    </section>
+
+    <div class="shell workspace">
+      <section class="panel input-panel" aria-labelledby="records-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="records-heading">Source records</h2>
+            <p>Load a sample or enter your own synthetic case.</p>
+          </div>
+          <span class="counter" id="document-count"></span>
+        </div>
+
+        <form id="records-form">
+          <div class="case-field">
+            <label for="case-select">Example case</label>
+            <select id="case-select" disabled></select>
+            <p class="field-help" id="case-description"></p>
+          </div>
+          <div id="records"></div>
+          <button class="button add-button" id="add-record" type="button" disabled><span aria-hidden="true">+</span> Add record</button>
+          <div class="run-area">
+            <label for="engine">Summarization engine</label>
+            <select id="engine" aria-describedby="engine-help" disabled>
+              <option value="baseline">Rule-based baseline</option>
+              <option value="ollama">Local LLM via Ollama</option>
+            </select>
+            <p class="field-help" id="engine-help">Choose how to select timeline highlights.</p>
+            <button class="button primary" id="run" type="submit" disabled>Run analysis <span aria-hidden="true">→</span></button>
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel output-panel" aria-labelledby="results-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="results-heading">Analysis results</h2>
+            <p id="result-context">Dated summaries and diagnosis evidence.</p>
+          </div>
+          <button class="button export-button" id="export" type="button" disabled><span aria-hidden="true">↓</span> Export JSON</button>
+        </div>
+
+        <div id="result-status" class="result-status" role="status" hidden></div>
+        <div class="tabs" role="tablist" aria-label="Analysis results">
+          <button type="button" id="tab-timeline" role="tab" aria-selected="true" aria-controls="timeline-panel">Timeline <span id="timeline-count" class="tab-count" hidden></span></button>
+          <button type="button" id="tab-codes" role="tab" aria-selected="false" aria-controls="codes-panel" tabindex="-1">ICD-10-CM codes <span id="codes-count" class="tab-count" hidden></span></button>
+        </div>
+        <section class="tab-panel" id="timeline-panel" role="tabpanel" aria-labelledby="tab-timeline" tabindex="0">
+          <p class="empty">Run an analysis to see the timeline here.</p>
+        </section>
+        <section class="tab-panel" id="codes-panel" role="tabpanel" aria-labelledby="tab-codes" tabindex="0" hidden>
+          <p class="empty">Run an analysis to see code suggestions here.</p>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell footer">
+    <p>Educational demo. Suggestions require human review.</p>
+    <a href="https://www.cms.gov/medicare/coding-billing/icd-10-codes" target="_blank" rel="noopener noreferrer">CMS ICD-10-CM reference <span aria-hidden="true">↗</span></a>
+  </footer>
+
+  <template id="record-template">
+    <article class="record">
+      <div class="record-header">
+        <button class="record-toggle" type="button" aria-expanded="false">
+          <span class="record-icon" aria-hidden="true"></span>
+          <span class="record-label"><strong class="record-title"></strong><small class="record-meta"></small></span>
+          <span class="chevron" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="remove-record" aria-label="Remove record">×</button>
+      </div>
+      <div class="record-body" hidden>
+        <div class="field-grid">
+          <div><label class="kind-label">Document type</label><select class="kind"></select></div>
+          <div><label class="date-label">Document date <span>(optional)</span></label><input class="record-date" type="date"></div>
+        </div>
+        <label class="title-label">Title <span>(optional)</span></label>
+        <input class="title-input" type="text" maxlength="100" placeholder="e.g. Admission note">
+        <div class="text-heading"><label class="text-label">Record text</label><button type="button" class="link-button upload">Upload .txt</button></div>
+        <input class="file-input" type="file" accept=".txt,text/plain" hidden>
+        <textarea class="text-input" rows="6" placeholder="Paste a synthetic note, discharge summary, or lab report."></textarea>
+        <p class="file-message field-help" aria-live="polite" hidden></p>
+      </div>
+    </article>
+  </template>
+
+  <dialog id="source-dialog" aria-labelledby="source-heading">
+    <div class="dialog-heading">
+      <div><p class="eyebrow">Source evidence</p><h2 id="source-heading"></h2></div>
+      <form method="dialog"><button class="button" type="submit" autofocus>Close</button></form>
+    </div>
+    <div class="dialog-body">
+      <p id="source-meta"></p>
+      <div id="source-excerpts"></div>
+      <h3>Full record</h3>
+      <pre id="source-text"></pre>
+    </div>
+  </dialog>
+</body>
+</html>
