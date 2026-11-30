@@ -1,0 +1,96 @@
+[
+  {
+    "id": "pneumonia",
+    "name": "Pneumonia admission",
+    "description": "Admission, lab results, and discharge are supplied out of order.",
+    "documents": [
+      {
+        "kind": "Discharge summary",
+        "title": "Hospital discharge",
+        "date": "2026-11-09",
+        "text": "Hospital course: Cough and breathing improved during the admission.\nDischarge diagnoses:\n- Pneumonia, unspecified organism.\n- Essential hypertension.\nDisposition: Discharged home. Primary care follow-up was arranged."
+      },
+      {
+        "kind": "Physician note",
+        "title": "Admission note",
+        "date": "2026-11-06",
+        "text": "Presented with three days of cough, fever, and shortness of breath.\nChest X-ray showed a right lower lobe opacity.\nAssessment: Pneumonia, unspecified organism.\nPlan: Antibiotics were started in the hospital."
+      },
+      {
+        "kind": "Lab report",
+        "title": "Blood tests",
+        "date": "2026-11-07",
+        "text": "Specimen: Peripheral blood.\nWhite blood cell count: 12.8 × 10^9/L (flagged high).\nCreatinine: 0.9 mg/dL.\nBlood culture: No growth at the time of reporting."
+      }
+    ],
+    "expected_codes": ["I10", "J18.9"],
+    "expected_dates": ["2026-11-06", "2026-11-07", "2026-11-09"],
+    "key_facts": ["three days of cough", "12.8 × 10^9/L", "no growth", "breathing improved", "discharged home"]
+  },
+  {
+    "id": "follow-up",
+    "name": "Primary care follow-up",
+    "description": "A single note contains multiple dates, family history, and confirmed diagnoses.",
+    "documents": [
+      {
+        "kind": "Physician note",
+        "title": "Primary care progress note",
+        "date": "",
+        "text": "2026-11-17\nFollow-up: A home blood pressure log was reviewed.\nAssessment:\n1. Type 2 diabetes mellitus without complications.\n2. Essential hypertension.\nPlan: A follow-up visit was scheduled.\n\n2026-11-03\nReason for visit: Presented for review of existing metabolic conditions.\nFamily history: Mother had iron deficiency anemia.\nAssessment:\n- Type 2 diabetes mellitus without complications.\n- Essential hypertension.\n- Hyperlipidemia, unspecified."
+      },
+      {
+        "kind": "Lab report",
+        "title": "Metabolic monitoring",
+        "date": "",
+        "text": "Collection date: 2026-11-11\nHemoglobin A1c: 6.8%.\nCreatinine: 0.8 mg/dL."
+      }
+    ],
+    "expected_codes": ["E11.9", "E78.5", "I10"],
+    "expected_dates": ["2026-11-03", "2026-11-11", "2026-11-17"],
+    "key_facts": ["metabolic conditions", "hyperlipidemia", "6.8%", "home blood pressure log"]
+  },
+  {
+    "id": "kidney",
+    "name": "Kidney injury workup",
+    "description": "A clinician documents kidney injury while a suspected infection is ruled out.",
+    "documents": [
+      {
+        "kind": "Physician note",
+        "title": "Evaluation note",
+        "date": "2026-11-12",
+        "text": "Presented with poor oral intake and dizziness.\nAssessment: Acute kidney injury.\nDifferential diagnosis: Possible urinary tract infection.\nPlan: Repeat laboratory testing was ordered."
+      },
+      {
+        "kind": "Discharge summary",
+        "title": "Observation discharge",
+        "date": "2026-11-14",
+        "text": "Hospital course: Creatinine improved during observation.\nUrinary tract infection was ruled out.\nFinal diagnoses: Acute kidney injury.\nDisposition: Discharged home with outpatient follow-up arranged."
+      },
+      {
+        "kind": "Lab report",
+        "title": "Repeat chemistry and culture",
+        "date": "2026-11-13",
+        "text": "Creatinine: 1.7 mg/dL (flagged high).\nUrine culture: No growth."
+      }
+    ],
+    "expected_codes": ["N17.9"],
+    "expected_dates": ["2026-11-12", "2026-11-13", "2026-11-14"],
+    "key_facts": ["poor oral intake", "acute kidney injury", "1.7 mg/dL", "no growth", "creatinine improved"]
+  },
+  {
+    "id": "lab-only",
+    "name": "Lab results only",
+    "description": "Measurements appear in the timeline, with no clinician-confirmed diagnosis.",
+    "documents": [
+      {
+        "kind": "Lab report",
+        "title": "Iron studies",
+        "date": "2026-11-22",
+        "text": "Hemoglobin: 10.1 g/dL (flagged low).\nFerritin: 8 ng/mL (flagged low).\nSpecimen collected at an outpatient laboratory."
+      }
+    ],
+    "expected_codes": [],
+    "expected_dates": ["2026-11-22"],
+    "key_facts": ["10.1 g/dL", "8 ng/mL"]
+  }
+]

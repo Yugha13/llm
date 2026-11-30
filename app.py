@@ -1,0 +1,122 @@
+import argparse
+import json
+from functools import partial
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from clinical_notes.ollama import DEFAULT_MODEL, ModelError, select_with_ollama, validate_model_name
+from clinical_notes.pipeline import (
+    CODEBOOK, KINDS, MAX_DOCUMENT_LENGTH, MAX_DOCUMENTS, MAX_TOTAL_LENGTH, ROOT, InputError, analyze,
+)
+
+
+CASES = json.loads((ROOT / "data" / "cases.json").read_text(encoding="utf-8"))
+ASSETS = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/styles.css": ("styles.css", "text/css; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+}
+MAX_BODY = 160_000
+
+
+class ClinicalNotesServer(ThreadingHTTPServer):
+    def __init__(self, address, handler, model, ollama_port):
+        self.selector = partial(select_with_ollama, model=model, port=ollama_port)
+        self.config = {
+            "model": model,
+            "kinds": KINDS,
+            "limits": {"documents": MAX_DOCUMENTS, "characters": MAX_DOCUMENT_LENGTH, "total": MAX_TOTAL_LENGTH},
+            "cases": [{key: item[key] for key in ("id", "name", "description", "documents")} for item in CASES],
+            "catalog": [{key: row[key] for key in ("code", "description")} for row in CODEBOOK],
+        }
+        super().__init__(address, handler)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(15)
+
+    def send_content(self, status, content_type, body):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_json(self, status, value):
+        self.send_content(status, "application/json; charset=utf-8", json.dumps(value, ensure_ascii=False).encode())
+
+    def do_GET(self):
+        if self.path == "/api/config":
+            self.send_json(200, self.server.config)
+        elif self.path in ASSETS:
+            file, content_type = ASSETS[self.path]
+            self.send_content(200, content_type, (ROOT / "frontend" / file).read_bytes())
+        elif self.path == "/favicon.ico":
+            self.send_content(204, "image/x-icon", b"")
+        else:
+            self.send_json(404, {"error": "Page unavailable."})
+
+    def do_POST(self):
+        if self.path != "/api/analyze":
+            self.send_json(404, {"error": "Page unavailable."})
+            return
+        if self.headers.get_content_type() != "application/json":
+            self.send_json(415, {"error": "Send an application/json request."})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = 0
+        if not 1 <= length <= MAX_BODY:
+            self.send_json(400 if length <= 0 else 413, {"error": "Provide a JSON request within the request size limit."})
+            return
+
+        try:
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise InputError("Provide an object with an engine and documents.")
+            engine = payload.get("engine", "baseline")
+            if engine not in ("baseline", "ollama"):
+                raise InputError("Choose the baseline or Ollama engine.")
+            result = analyze(payload.get("documents"), self.server.selector if engine == "ollama" else None)
+            if engine == "ollama":
+                result["model"] = self.server.config["model"]
+            self.send_json(200, result)
+        except (UnicodeError, json.JSONDecodeError):
+            self.send_json(400, {"error": "Send valid UTF-8 JSON."})
+        except InputError as exc:
+            self.send_json(422, {"error": str(exc)})
+        except ModelError as exc:
+            self.send_json(503, {"error": str(exc)})
+
+    def log_message(self, *_args):
+        pass
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Start the Clinical Notes Lab classroom app.")
+    parser.add_argument("--port", type=int, default=8000, help="Browser port (default: 8000)")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="Local Ollama model tag")
+    parser.add_argument("--ollama-port", type=int, default=11434, help="Local Ollama service port")
+    args = parser.parse_args()
+    try:
+        model = validate_model_name(args.model)
+        if not 1 <= args.port <= 65535 or not 1 <= args.ollama_port <= 65535:
+            raise ValueError("Use ports between 1 and 65535.")
+        server = ClinicalNotesServer(("127.0.0.1", args.port), Handler, model, args.ollama_port)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    with server:
+        print(f"Clinical Notes Lab · http://127.0.0.1:{args.port}", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()

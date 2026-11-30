@@ -1,0 +1,10 @@
+[
+  {"code": "D50.9", "description": "Iron deficiency anemia, unspecified", "terms": ["iron deficiency anemia", "iron deficiency anemia, unspecified"], "denial_term": "iron deficiency anemia"},
+  {"code": "E11.9", "description": "Type 2 diabetes mellitus without complications", "terms": ["type 2 diabetes mellitus without complications", "type 2 diabetes without complications"], "denial_term": "type 2 diabetes(?: mellitus)?"},
+  {"code": "E78.5", "description": "Hyperlipidemia, unspecified", "terms": ["hyperlipidemia", "hyperlipidemia, unspecified"], "denial_term": "hyperlipidemia"},
+  {"code": "I10", "description": "Essential (primary) hypertension", "terms": ["essential hypertension", "essential (primary) hypertension", "primary hypertension"], "denial_term": "(?:(?:essential|primary) )?hypertension"},
+  {"code": "J18.9", "description": "Pneumonia, unspecified organism", "terms": ["pneumonia, unspecified organism", "community-acquired pneumonia, organism unspecified"], "denial_term": "(?:community-acquired )?pneumonia"},
+  {"code": "K21.9", "description": "Gastro-esophageal reflux disease without esophagitis", "terms": ["gastroesophageal reflux disease without esophagitis", "gastro-esophageal reflux disease without esophagitis"], "denial_term": "gastro-?esophageal reflux disease"},
+  {"code": "N17.9", "description": "Acute kidney failure, unspecified", "terms": ["acute kidney injury", "acute kidney failure, unspecified"], "denial_term": "acute kidney (?:injury|failure)"},
+  {"code": "N39.0", "description": "Urinary tract infection, site not specified", "terms": ["urinary tract infection, site not specified", "urinary tract infection, site unspecified"], "denial_term": "(?:urinary tract infection|UTI)"}
+]
