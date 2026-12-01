@@ -82,7 +82,8 @@ class PipelineTest(unittest.TestCase):
             record("Pneumonia was ruled out.", "Discharge summary", "2026-11-21"),
         ])
         self.assertEqual(result["codes"], [])
-        self.assertEqual(len(result["agent_trace"]), 3)
+        self.assertEqual(len(result["agent_trace"]), 4)
+        self.assertTrue(len(result["rag_context"]) > 0)
         self.assertTrue(any(item["trigger"].lower() == "flagged high" for item in result["alerts"]))
         self.assertTrue(any(item["code"] == "J18.9" for item in result["suppressed"]))
 

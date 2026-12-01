@@ -326,10 +326,17 @@ def suggest_codes(events):
 
 
 def analyze(records, selector=None, engine_name=None):
+    from .rag import retrieve_similar_cases
+
     t0 = time.perf_counter()
     documents = parse_documents(records)
     events = build_events(documents)
     t_parse = round((time.perf_counter() - t0) * 1000, 2)
+
+    t_rag0 = time.perf_counter()
+    query_text = " ".join(doc.text for doc in documents)
+    rag_context = retrieve_similar_cases(query_text, top_k=3)
+    t_rag = round((time.perf_counter() - t_rag0) * 1000, 2)
 
     t1 = time.perf_counter()
     selections = selector(events) if selector else {}
@@ -350,6 +357,12 @@ def analyze(records, selector=None, engine_name=None):
             "status": "completed",
             "duration_ms": t_parse,
             "summary": f"Parsed {len(documents)} doc(s) into {len(events)} chronological event(s) ({dated_count} dated) and {total_spans} verifiable spans.",
+        },
+        {
+            "agent": "TF-IDF Dataset Retriever (RAG) Agent",
+            "status": "completed",
+            "duration_ms": t_rag,
+            "summary": f"Retrieved {len(rag_context)} similar annotated case(s) from the clinical training dataset for few-shot grounding.",
         },
         {
             "agent": "Evidence Selector Agent",
@@ -388,5 +401,6 @@ def analyze(records, selector=None, engine_name=None):
         "codes": codes,
         "suppressed": suppressed,
         "alerts": alerts,
+        "rag_context": rag_context,
         "agent_trace": agent_trace,
     }

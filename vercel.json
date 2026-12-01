@@ -4,6 +4,7 @@
   "rewrites": [
     { "source": "/api/config", "destination": "/api/config.py" },
     { "source": "/api/analyze", "destination": "/api/analyze.py" },
+    { "source": "/api/history", "destination": "/api/history.py" },
     { "source": "/api/(.*)", "destination": "/api/index.py" },
     { "source": "/styles.css", "destination": "/styles.css" },
     { "source": "/app.js", "destination": "/app.js" },

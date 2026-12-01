@@ -4,6 +4,7 @@ import urllib.error
 import urllib.request
 
 from .ollama import ModelError, SYSTEM_PROMPT, validated_selections
+from .rag import format_few_shot_context, retrieve_similar_cases
 
 DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite"
 GEMINI_MODELS = ("gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-flash-latest")
@@ -44,8 +45,11 @@ def _build_source_payload(events):
 
 def _call_gemini(events, key, model):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+    query_text = " ".join(span.quote for event in events for span in event.spans)
+    rag_examples = format_few_shot_context(retrieve_similar_cases(query_text, top_k=3))
+    system_text = f"{SYSTEM_PROMPT}\n\n{rag_examples}" if rag_examples else SYSTEM_PROMPT
     payload = {
-        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "systemInstruction": {"parts": [{"text": system_text}]},
         "contents": [
             {"role": "user", "parts": [{"text": json.dumps(_build_source_payload(events), ensure_ascii=False)}]}
         ],

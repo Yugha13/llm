@@ -9,6 +9,10 @@ from clinical_notes.ollama import DEFAULT_MODEL, ModelError, select_with_ollama,
 from clinical_notes.pipeline import (
     CODEBOOK, KINDS, MAX_DOCUMENT_LENGTH, MAX_DOCUMENTS, MAX_TOTAL_LENGTH, ROOT, InputError, analyze,
 )
+from clinical_notes.rag import DATASET
+from clinical_notes.storage import (
+    StorageError, is_supabase_configured, list_analyses_from_supabase, save_analysis_to_supabase,
+)
 
 _env_file = ROOT / ".env"
 if _env_file.exists():
@@ -34,10 +38,12 @@ class ClinicalNotesServer(ThreadingHTTPServer):
         self.config = {
             "model": model,
             "cloud_models": {"gemini": DEFAULT_GEMINI_MODEL},
+            "supabase_enabled": is_supabase_configured(),
             "kinds": KINDS,
             "limits": {"documents": MAX_DOCUMENTS, "characters": MAX_DOCUMENT_LENGTH, "total": MAX_TOTAL_LENGTH},
             "cases": [{key: item[key] for key in ("id", "name", "description", "documents")} for item in CASES],
             "catalog": [{key: row[key] for key in ("code", "description")} for row in CODEBOOK],
+            "dataset": DATASET,
         }
         super().__init__(address, handler)
 
@@ -63,6 +69,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/api/config":
             self.send_json(200, self.server.config)
+        elif self.path == "/api/history":
+            if not is_supabase_configured():
+                self.send_json(200, {"supabase_enabled": False, "items": []})
+                return
+            try:
+                self.send_json(200, {"supabase_enabled": True, "items": list_analyses_from_supabase(limit=20)})
+            except StorageError as exc:
+                self.send_json(502, {"error": str(exc)})
         elif self.path in ASSETS:
             file, content_type = ASSETS[self.path]
             static_dir = ROOT / "public" if (ROOT / "public" / file).exists() else ROOT / "frontend"
@@ -73,6 +87,18 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(404, {"error": "Page unavailable."})
 
     def do_POST(self):
+        if self.path == "/api/history":
+            if not is_supabase_configured():
+                self.send_json(200, {"saved": False, "storage": "browser"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                saved = save_analysis_to_supabase(payload)
+                self.send_json(201, {"saved": True, "storage": "supabase", "item": saved})
+            except (ValueError, UnicodeError, json.JSONDecodeError, StorageError) as exc:
+                self.send_json(400, {"error": str(exc)})
+            return
         if self.path != "/api/analyze":
             self.send_json(404, {"error": "Page unavailable."})
             return

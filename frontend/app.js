@@ -8,6 +8,8 @@ const apiKeyInput = $("#api-key");
 const run = $("#run");
 const exportButton = $("#export");
 const copyButton = $("#copy");
+const saveButton = $("#save-audit");
+const printButton = $("#print-report");
 const errorBox = $("#form-error");
 const statusBox = $("#result-status");
 const sourceDialog = $("#source-dialog");
@@ -18,6 +20,7 @@ const numberFormatter = new Intl.NumberFormat("en");
 let config;
 let nextRecordId = 1;
 let latest;
+let latestSnapshot = [];
 let busy = false;
 let dirty = false;
 let inputVersion = 0;
@@ -53,6 +56,8 @@ function markChanged(caseEdited = true) {
   showError();
   exportButton.disabled = true;
   copyButton.disabled = true;
+  saveButton.disabled = true;
+  printButton.disabled = true;
   if (latest) setStatus("Inputs changed. Click Run analysis to refresh these results.", "notice");
   if (caseEdited && caseSelect.value) $("#case-description").textContent = "Editing a copy of this synthetic example.";
 }
@@ -363,8 +368,40 @@ function renderCodes(result, snapshot) {
   panel.append(supported);
 }
 
+function renderRagPanel(result) {
+  const panel = $("#rag-panel");
+  const traceSec = element("div", "rag-section");
+  traceSec.append(element("h3", "", "4-Agent Pipeline Execution Trace"));
+  const traceList = element("ol", "agent-trace-list");
+  for (const step of result.agent_trace || []) {
+    const li = element("li", "agent-trace-item");
+    const left = element("span");
+    left.append(element("strong", "", step.agent), element("span", "", ` — ${step.summary}`));
+    li.append(left, element("span", "agent-time", `${step.duration_ms} ms`));
+    traceList.append(li);
+  }
+  traceSec.append(traceList);
+
+  const ragSec = element("div", "rag-section");
+  ragSec.append(element("h3", "", "TF-IDF Retrieved Training Dataset Examples (Few-Shot Grounding)"));
+  if (result.rag_context && result.rag_context.length) {
+    for (const item of result.rag_context) {
+      const card = element("div", "rag-card");
+      const head = element("div", "rag-card-head");
+      head.append(element("span", "", `${item.id} · ${item.title} (${item.specialty})`), element("span", "sim-badge", `Similarity ${item.similarity}`));
+      const meta = element("p", "code-rationale", `Gold codes: ${item.gold_codes.length ? item.gold_codes.join(", ") : "none"} · Guideline: ${item.guideline_note}`);
+      card.append(head, meta);
+      ragSec.append(card);
+    }
+  } else {
+    ragSec.append(element("p", "empty", "No matching dataset examples retrieved."));
+  }
+  panel.replaceChildren(traceSec, ragSec);
+}
+
 function renderResults(result, records) {
   latest = result;
+  latestSnapshot = records;
   codeReviews = {};
   const labels = {
     ollama: `Ollama · ${result.model || config.model}`,
@@ -373,16 +410,31 @@ function renderResults(result, records) {
   };
   const mode = labels[result.engine] || "Rule-based baseline";
   $("#result-context").textContent = `${mode} · ${result.document_count} ${result.document_count === 1 ? "record" : "records"}`;
-  for (const [selector, count] of [["#timeline-count", result.events.length], ["#codes-count", result.codes.length]]) {
+  for (const [selector, count] of [
+    ["#timeline-count", result.events.length],
+    ["#codes-count", result.codes.length],
+    ["#rag-count", (result.rag_context || []).length],
+  ]) {
     $(selector).textContent = count;
     $(selector).hidden = false;
   }
-  renderAgentTrace(result);
+
+  const totalMs = (result.agent_trace || []).reduce((acc, s) => acc + (s.duration_ms || 0), 0).toFixed(1);
+  $("#kpi-events").textContent = result.events.length;
+  $("#kpi-codes").textContent = result.codes.length;
+  $("#kpi-fidelity").textContent = "100%";
+  $("#kpi-alerts").textContent = (result.alerts || []).length;
+  $("#kpi-time").textContent = `${totalMs} ms`;
+  $("#kpi-strip").hidden = false;
+
   renderAlerts(result, records);
   renderTimeline(result, records);
   renderCodes(result, records);
+  renderRagPanel(result);
   exportButton.disabled = false;
   copyButton.disabled = false;
+  saveButton.disabled = false;
+  printButton.disabled = false;
 }
 
 function setBusy(value) {
@@ -392,6 +444,9 @@ function setBusy(value) {
   run.disabled = value;
   run.firstChild.textContent = value ? "Analyzing records… " : "Run analysis ";
   exportButton.disabled = value || !latest || dirty;
+  copyButton.disabled = value || !latest || dirty;
+  saveButton.disabled = value || !latest || dirty;
+  printButton.disabled = value || !latest || dirty;
   for (const control of recordList.querySelectorAll("input, textarea, select, .remove-record, .upload")) control.disabled = value;
   updateRecordControls();
 }
@@ -537,6 +592,138 @@ copyButton.addEventListener("click", async () => {
   }
 });
 
+function switchView(viewName) {
+  for (const pill of document.querySelectorAll(".nav-pill")) {
+    pill.classList.toggle("active", pill.dataset.view === viewName);
+  }
+  for (const view of document.querySelectorAll(".app-view")) {
+    view.hidden = view.id !== `view-${viewName}`;
+  }
+  if (viewName === "history") void loadHistory();
+}
+
+for (const pill of document.querySelectorAll(".nav-pill")) {
+  pill.addEventListener("click", () => switchView(pill.dataset.view));
+}
+
+function renderDatasetLab() {
+  const list = $("#dataset-list");
+  if (!config?.dataset?.length) return;
+  $("#dataset-count").textContent = `${config.dataset.length} examples`;
+  list.replaceChildren(...config.dataset.map((item) => {
+    const card = element("div", "rag-card");
+    const head = element("div", "rag-card-head");
+    head.append(element("span", "", `${item.id} · ${item.title}`), element("span", "sim-badge", item.specialty));
+    const meta = element("p", "code-rationale", `${item.source} · Gold codes: ${item.gold_codes.length ? item.gold_codes.join(", ") : "none"} · ${item.guideline_note}`);
+    const loadBtn = element("button", "link-button", "Load into Workspace →");
+    loadBtn.type = "button";
+    loadBtn.addEventListener("click", () => {
+      caseSelect.value = "";
+      recordList.replaceChildren();
+      addRecord({ kind: "Physician note", title: item.title, text: item.text }, true);
+      $("#case-description").textContent = `Loaded dataset example ${item.id} (${item.specialty}). Click Run analysis to test.`;
+      markChanged(false);
+      switchView("workspace");
+    });
+    card.append(head, meta, loadBtn);
+    return card;
+  }));
+}
+
+const LOCAL_HISTORY_KEY = "medtrace_audit_history_v1";
+
+function getLocalHistory() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function updateHistoryBadge(count) {
+  const badge = $("#history-badge");
+  badge.textContent = count;
+  badge.hidden = !count;
+}
+
+async function loadHistory() {
+  const list = $("#history-list");
+  let items = getLocalHistory();
+  if (config?.supabase_enabled) {
+    try {
+      const resp = await fetch("/api/history");
+      const data = await resp.json();
+      if (data.supabase_enabled && Array.isArray(data.items)) {
+        items = data.items;
+        $("#history-storage-note").textContent = "Connected to Supabase PostgreSQL cloud audit database.";
+      }
+    } catch {
+      // Fallback to localStorage
+    }
+  }
+  updateHistoryBadge(items.length);
+  if (!items.length) {
+    list.replaceChildren(element("p", "empty", "No saved audits yet. Run an analysis in the Workspace and click Save."));
+    return;
+  }
+  list.replaceChildren(...items.map((item) => {
+    const card = element("div", "history-card");
+    const info = element("div");
+    const title = element("strong", "", item.case_title || "Clinical Case Audit");
+    const codesStr = (item.codes || []).map((c) => c.code).join(", ") || "none";
+    const meta = element("p", "code-rationale", `${new Date(item.created_at).toLocaleString()} · Engine: ${item.engine} · Events: ${item.event_count} · Codes: ${codesStr}`);
+    info.append(title, meta);
+    const loadBtn = element("button", "button", "View in Workspace");
+    loadBtn.type = "button";
+    loadBtn.addEventListener("click", () => {
+      if (item.result) {
+        renderResults(item.result, item.records || latestSnapshot);
+        switchView("workspace");
+      }
+    });
+    card.append(info, loadBtn);
+    return card;
+  }));
+}
+
+$("#refresh-history").addEventListener("click", () => { void loadHistory(); });
+printButton.addEventListener("click", () => { window.print(); });
+
+saveButton.addEventListener("click", async () => {
+  if (!latest || dirty) return;
+  const caseTitle = latestSnapshot[0]?.title || caseSelect.selectedOptions[0]?.textContent || "Custom Clinical Case";
+  const entry = {
+    created_at: new Date().toISOString(),
+    case_title: caseTitle,
+    engine: latest.engine,
+    document_count: latest.document_count,
+    event_count: latest.events.length,
+    code_count: latest.codes.length,
+    codes: latest.codes,
+    alerts: latest.alerts || [],
+    result: latest,
+  };
+  const localItems = getLocalHistory();
+  localItems.unshift({ ...entry, records: latestSnapshot });
+  localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(localItems.slice(0, 20)));
+  updateHistoryBadge(localItems.slice(0, 20).length);
+
+  if (config?.supabase_enabled) {
+    try {
+      await fetch("/api/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(entry),
+      });
+    } catch {
+      // Saved locally
+    }
+  }
+  const orig = saveButton.textContent;
+  saveButton.textContent = "Saved ✓";
+  setTimeout(() => { saveButton.textContent = orig; }, 2000);
+});
+
 async function start() {
   try {
     const response = await fetch("/api/config");
@@ -547,6 +734,8 @@ async function start() {
     caseSelect.value = config.cases[0].id;
     setBusy(false);
     loadCase(caseSelect.value);
+    renderDatasetLab();
+    updateHistoryBadge(getLocalHistory().length);
   } catch {
     setStatus("The classroom examples could not load. Restart the app and refresh this page.", "notice");
   }

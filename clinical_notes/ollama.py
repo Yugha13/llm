@@ -3,6 +3,7 @@ import re
 from http.client import HTTPConnection, HTTPException
 
 from .pipeline import MAX_EVENTS, MAX_HIGHLIGHTS
+from .rag import format_few_shot_context, retrieve_similar_cases
 
 
 DEFAULT_MODEL = "qwen2.5:1.5b"
@@ -87,6 +88,9 @@ def select_with_ollama(events, model=DEFAULT_MODEL, port=11434):
          "evidence": {span.id: span.quote for span in event.spans}}
         for event in events
     ]
+    query_text = " ".join(span.quote for event in events for span in event.spans)
+    rag_examples = format_few_shot_context(retrieve_similar_cases(query_text, top_k=2))
+    system_content = f"{SYSTEM_PROMPT}\n\n{rag_examples}" if rag_examples else SYSTEM_PROMPT
     body = json.dumps({
         "model": model,
         "stream": False,
@@ -94,7 +98,7 @@ def select_with_ollama(events, model=DEFAULT_MODEL, port=11434):
         "format": RESPONSE_SCHEMA,
         "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 1200},
         "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system_content},
             {"role": "user", "content": json.dumps(source, ensure_ascii=False)},
         ],
     })

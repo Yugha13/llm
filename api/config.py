@@ -12,15 +12,19 @@ from clinical_notes.ollama import DEFAULT_MODEL
 from clinical_notes.pipeline import (
     CODEBOOK, KINDS, MAX_DOCUMENT_LENGTH, MAX_DOCUMENTS, MAX_TOTAL_LENGTH,
 )
+from clinical_notes.rag import DATASET
+from clinical_notes.storage import is_supabase_configured
 
 CASES = json.loads((ROOT / "data" / "cases.json").read_text(encoding="utf-8"))
 CONFIG = {
     "model": DEFAULT_MODEL,
     "cloud_models": {"gemini": DEFAULT_GEMINI_MODEL},
+    "supabase_enabled": is_supabase_configured(),
     "kinds": KINDS,
     "limits": {"documents": MAX_DOCUMENTS, "characters": MAX_DOCUMENT_LENGTH, "total": MAX_TOTAL_LENGTH},
     "cases": [{key: item[key] for key in ("id", "name", "description", "documents")} for item in CASES],
     "catalog": [{key: row[key] for key in ("code", "description")} for row in CODEBOOK],
+    "dataset": DATASET,
 }
 
 

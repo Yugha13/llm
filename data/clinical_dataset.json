@@ -1,0 +1,112 @@
+[
+  {
+    "id": "train-01",
+    "split": "train",
+    "source": "Synthetic Inpatient (MIMIC-style)",
+    "specialty": "Pulmonology",
+    "title": "Community-acquired pneumonia with hypertension",
+    "text": "2026-10-01\nPresented with productive cough, fever 38.6 C, and dyspnea.\nChest X-ray: Right basilar infiltrate.\nAssessment: Community-acquired pneumonia. Essential hypertension.\nPlan: Started ceftriaxone and azithromycin.\n\n2026-10-04\nHospital course: Fever resolved and oxygenation improved on room air.\nDischarge diagnoses:\n- Pneumonia, unspecified organism.\n- Essential (primary) hypertension.\nDisposition: Discharged home.",
+    "gold_codes": ["I10", "J18.9"],
+    "key_facts": ["productive cough", "right basilar infiltrate", "oxygenation improved", "discharged home"],
+    "guideline_note": "Code confirmed pneumonia (J18.9) and chronic hypertension (I10) from Assessment/Discharge sections."
+  },
+  {
+    "id": "train-02",
+    "split": "train",
+    "source": "Synthetic Outpatient SOAP",
+    "specialty": "Endocrinology",
+    "title": "Uncomplicated diabetes and lipid management",
+    "text": "2026-10-08\nReason for visit: Routine diabetes follow-up.\nFamily history: Mother had type 2 diabetes mellitus.\nAssessment:\n1. Type 2 diabetes mellitus without complications.\n2. Hyperlipidemia, unspecified.\nPlan: Continue metformin and atorvastatin.",
+    "gold_codes": ["E11.9", "E78.5"],
+    "key_facts": ["routine diabetes follow-up", "metformin", "atorvastatin"],
+    "guideline_note": "Ignore Family history for coding; code only active conditions in Assessment."
+  },
+  {
+    "id": "train-03",
+    "split": "train",
+    "source": "Synthetic Emergency Dept",
+    "specialty": "Nephrology",
+    "title": "Acute kidney injury with ruled-out UTI",
+    "text": "2026-10-12\nPresented with dehydration and dizziness.\nCreatinine: 2.1 mg/dL (flagged high).\nAssessment: Acute kidney injury.\nDifferential diagnosis: Possible urinary tract infection.\n\n2026-10-14\nUrine culture: No growth.\nUrinary tract infection was ruled out.\nFinal diagnosis: Acute kidney injury.",
+    "gold_codes": ["N17.9"],
+    "key_facts": ["dehydration", "2.1 mg/dL", "no growth", "acute kidney injury"],
+    "guideline_note": "Do not code uncertain differential (Possible UTI) or explicitly ruled-out conditions."
+  },
+  {
+    "id": "train-04",
+    "split": "train",
+    "source": "Synthetic Cardiology Consult",
+    "specialty": "Cardiology",
+    "title": "Atrial fibrillation and heart failure exacerbation",
+    "text": "2026-10-15\nPresented with palpitations, orthopnea, and lower extremity edema.\nAssessment:\n- Atrial fibrillation.\n- Congestive heart failure.\n- Coronary artery disease.\nPlan: IV furosemide and metoprolol initiated.",
+    "gold_codes": ["I25.10", "I48.91", "I50.9"],
+    "key_facts": ["palpitations", "lower extremity edema", "iv furosemide"],
+    "guideline_note": "Multiple cardiovascular diagnoses in Assessment are split and coded individually."
+  },
+  {
+    "id": "train-05",
+    "split": "train",
+    "source": "Synthetic Critical Care",
+    "specialty": "Infectious Disease",
+    "title": "Urosepsis and acute respiratory failure",
+    "text": "2026-10-18\nPresented with hypotension, tachycardia, and hypoxia.\nWhite blood cell count: 18.4 x 10^9/L (flagged high).\nAssessment:\n1. Sepsis, unspecified organism.\n2. Urinary tract infection.\n3. Acute respiratory failure.\nPlan: Broad-spectrum antibiotics and supplemental oxygen.",
+    "gold_codes": ["A41.9", "J96.00", "N39.0"],
+    "key_facts": ["hypotension", "18.4 x 10^9/L", "sepsis", "supplemental oxygen"],
+    "guideline_note": "High-acuity critical care diagnoses require line-level evidence and clinical alert flagging."
+  },
+  {
+    "id": "train-06",
+    "split": "train",
+    "source": "Synthetic Primary Care",
+    "specialty": "Psychiatry & Preventive",
+    "title": "Depression, anxiety, and hypothyroidism",
+    "text": "2026-10-20\nPresented for mood evaluation and fatigue.\nAssessment:\n- Major depressive disorder.\n- Generalized anxiety disorder.\n- Hypothyroidism, unspecified.\nPlan: Continue levothyroxine and start SSRI therapy.",
+    "gold_codes": ["E03.9", "F32.9", "F41.1"],
+    "key_facts": ["mood evaluation", "fatigue", "levothyroxine"],
+    "guideline_note": "Behavioral health and endocrine comorbidities in Assessment are coded with exact source quotes."
+  },
+  {
+    "id": "train-07",
+    "split": "train",
+    "source": "Synthetic Outpatient GI",
+    "specialty": "Gastroenterology",
+    "title": "GERD and gallstones without cholecystitis",
+    "text": "2026-10-22\nPresented with postprandial epigastric burning.\nAssessment:\n1. Gastro-esophageal reflux disease without esophagitis.\n2. Cholelithiasis.\nPlan: Daily PPI therapy and dietary counseling.",
+    "gold_codes": ["K21.9", "K80.20"],
+    "key_facts": ["epigastric burning", "ppi therapy"],
+    "guideline_note": "Match K21.9 only when esophagitis is not documented."
+  },
+  {
+    "id": "train-08",
+    "split": "train",
+    "source": "Synthetic Observation",
+    "specialty": "Pulmonology",
+    "title": "COPD exacerbation and COVID-19",
+    "text": "2026-10-25\nPresented with worsening dyspnea and fever.\nAssessment:\n- Chronic obstructive pulmonary disease.\n- COVID-19.\nPlan: Systemic corticosteroids and isolation precautions.",
+    "gold_codes": ["J44.9", "U07.1"],
+    "key_facts": ["worsening dyspnea", "corticosteroids", "covid-19"],
+    "guideline_note": "Acute viral infection (U07.1) alongside chronic airway disease (J44.9)."
+  },
+  {
+    "id": "train-09",
+    "split": "train",
+    "source": "Synthetic Lab Only",
+    "specialty": "Hematology",
+    "title": "Abnormal iron panel without physician diagnosis",
+    "text": "2026-10-27\nHemoglobin: 9.8 g/dL (flagged low).\nFerritin: 6 ng/mL (flagged low).\nSpecimen collected at outpatient lab.",
+    "gold_codes": [],
+    "key_facts": ["9.8 g/dL", "6 ng/mL"],
+    "guideline_note": "Per CMS ICD-10-CM guidelines, never code directly from a Lab report without clinician confirmation."
+  },
+  {
+    "id": "train-10",
+    "split": "train",
+    "source": "Synthetic Endocrinology",
+    "specialty": "Endocrinology",
+    "title": "Type 1 diabetes exclusion check",
+    "text": "2026-10-29\nPresented for insulin pump review.\nAssessment: Type 1 diabetes mellitus.\nPlan: Continue basal-bolus insulin.",
+    "gold_codes": [],
+    "key_facts": ["insulin pump", "type 1 diabetes mellitus"],
+    "guideline_note": "Type 1 diabetes must NOT be falsely coded as E11.9 (Type 2 diabetes)."
+  }
+]
