@@ -1,15 +1,22 @@
 import argparse
 import json
+import os
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from clinical_notes.cloud_llm import (
-    DEFAULT_GEMINI_MODEL, DEFAULT_OPENAI_MODEL, select_with_gemini, select_with_openai,
-)
+from clinical_notes.cloud_llm import DEFAULT_GEMINI_MODEL, select_with_gemini
 from clinical_notes.ollama import DEFAULT_MODEL, ModelError, select_with_ollama, validate_model_name
 from clinical_notes.pipeline import (
     CODEBOOK, KINDS, MAX_DOCUMENT_LENGTH, MAX_DOCUMENTS, MAX_TOTAL_LENGTH, ROOT, InputError, analyze,
 )
+
+_env_file = ROOT / ".env"
+if _env_file.exists():
+    for _line in _env_file.read_text(encoding="utf-8").splitlines():
+        _line = _line.strip()
+        if _line and not _line.startswith("#") and "=" in _line:
+            _k, _v = _line.split("=", 1)
+            os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
 
 
 CASES = json.loads((ROOT / "data" / "cases.json").read_text(encoding="utf-8"))
@@ -26,7 +33,7 @@ class ClinicalNotesServer(ThreadingHTTPServer):
         self.selector = partial(select_with_ollama, model=model, port=ollama_port)
         self.config = {
             "model": model,
-            "cloud_models": {"gemini": DEFAULT_GEMINI_MODEL, "openai": DEFAULT_OPENAI_MODEL},
+            "cloud_models": {"gemini": DEFAULT_GEMINI_MODEL},
             "kinds": KINDS,
             "limits": {"documents": MAX_DOCUMENTS, "characters": MAX_DOCUMENT_LENGTH, "total": MAX_TOTAL_LENGTH},
             "cases": [{key: item[key] for key in ("id", "name", "description", "documents")} for item in CASES],
@@ -85,15 +92,13 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(payload, dict):
                 raise InputError("Provide an object with an engine and documents.")
             engine = payload.get("engine", "baseline")
-            if engine not in ("baseline", "ollama", "gemini", "openai"):
-                raise InputError("Choose baseline, Ollama, Gemini, or OpenAI.")
+            if engine not in ("baseline", "ollama", "gemini"):
+                raise InputError("Choose baseline, Ollama, or Gemini.")
             api_key = payload.get("api_key")
             if engine == "ollama":
                 selector = self.server.selector
             elif engine == "gemini":
                 selector = partial(select_with_gemini, api_key=api_key)
-            elif engine == "openai":
-                selector = partial(select_with_openai, api_key=api_key)
             else:
                 selector = None
             result = analyze(payload.get("documents"), selector, engine_name=engine)
@@ -101,8 +106,6 @@ class Handler(BaseHTTPRequestHandler):
                 result["model"] = self.server.config["model"]
             elif engine == "gemini":
                 result["model"] = DEFAULT_GEMINI_MODEL
-            elif engine == "openai":
-                result["model"] = DEFAULT_OPENAI_MODEL
             self.send_json(200, result)
         except (UnicodeError, json.JSONDecodeError):
             self.send_json(400, {"error": "Send valid UTF-8 JSON."})

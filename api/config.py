@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from clinical_notes.cloud_llm import DEFAULT_GEMINI_MODEL, DEFAULT_OPENAI_MODEL
+from clinical_notes.cloud_llm import DEFAULT_GEMINI_MODEL
 from clinical_notes.ollama import DEFAULT_MODEL
 from clinical_notes.pipeline import (
     CODEBOOK, KINDS, MAX_DOCUMENT_LENGTH, MAX_DOCUMENTS, MAX_TOTAL_LENGTH,
@@ -16,7 +16,7 @@ from clinical_notes.pipeline import (
 CASES = json.loads((ROOT / "data" / "cases.json").read_text(encoding="utf-8"))
 CONFIG = {
     "model": DEFAULT_MODEL,
-    "cloud_models": {"gemini": DEFAULT_GEMINI_MODEL, "openai": DEFAULT_OPENAI_MODEL},
+    "cloud_models": {"gemini": DEFAULT_GEMINI_MODEL},
     "kinds": KINDS,
     "limits": {"documents": MAX_DOCUMENTS, "characters": MAX_DOCUMENT_LENGTH, "total": MAX_TOTAL_LENGTH},
     "cases": [{key: item[key] for key in ("id", "name", "description", "documents")} for item in CASES],

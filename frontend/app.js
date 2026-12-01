@@ -5,7 +5,6 @@ const caseSelect = $("#case-select");
 const engine = $("#engine");
 const apiKeyGroup = $("#api-key-group");
 const apiKeyInput = $("#api-key");
-const liveMode = $("#live-mode");
 const run = $("#run");
 const exportButton = $("#export");
 const copyButton = $("#copy");
@@ -22,7 +21,6 @@ let latest;
 let busy = false;
 let dirty = false;
 let inputVersion = 0;
-let liveTimer;
 let codeReviews = {};
 
 function element(tag, className, text) {
@@ -55,12 +53,8 @@ function markChanged(caseEdited = true) {
   showError();
   exportButton.disabled = true;
   copyButton.disabled = true;
-  if (latest) setStatus("Inputs changed. Run analysis to refresh these results.", "notice");
+  if (latest) setStatus("Inputs changed. Click Run analysis to refresh these results.", "notice");
   if (caseEdited && caseSelect.value) $("#case-description").textContent = "Editing a copy of this synthetic example.";
-  if (caseEdited && liveMode.checked && engine.value === "baseline") {
-    clearTimeout(liveTimer);
-    liveTimer = setTimeout(() => { void analyzeRecords(false); }, 600);
-  }
 }
 
 function setExpanded(card, expanded) {
@@ -374,8 +368,7 @@ function renderResults(result, records) {
   codeReviews = {};
   const labels = {
     ollama: `Ollama · ${result.model || config.model}`,
-    gemini: `Gemini · ${result.model || "gemini-2.5-flash"}`,
-    openai: `OpenAI · ${result.model || "gpt-4o-mini"}`,
+    gemini: `Gemini · ${result.model || "gemini-3.1-flash-lite"}`,
     baseline: "Rule-based baseline",
   };
   const mode = labels[result.engine] || "Rule-based baseline";
@@ -428,13 +421,12 @@ async function analyzeRecords(showResults = false) {
   setBusy(true);
   const workingMsg = {
     ollama: "Ollama is selecting evidence from the records…",
-    gemini: "Gemini agent is selecting evidence from the records…",
-    openai: "OpenAI agent is selecting evidence from the records…",
+    gemini: "Gemini is selecting evidence from the records…",
   }[mode] || "Analyzing records…";
   setStatus(workingMsg, "working");
   try {
     const requestPayload = { engine: mode, documents: records };
-    if ((mode === "gemini" || mode === "openai") && apiKeyInput.value.trim()) {
+    if (mode === "gemini" && apiKeyInput.value.trim()) {
       requestPayload.api_key = apiKeyInput.value.trim();
     }
     const response = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -444,10 +436,10 @@ async function analyzeRecords(showResults = false) {
     renderResults(result, records);
     dirty = submittedVersion !== inputVersion;
     if (dirty) {
-      setStatus("Inputs changed. Run analysis to refresh these results.", "notice");
-    } else if (mode === "ollama" || mode === "gemini" || mode === "openai") {
+      setStatus("Inputs changed. Click Run analysis to refresh these results.", "notice");
+    } else if (mode === "ollama" || mode === "gemini") {
       const count = result.model_event_count;
-      const modelLabel = mode === "ollama" ? "Ollama" : mode === "gemini" ? "Gemini" : "OpenAI";
+      const modelLabel = mode === "ollama" ? "Ollama" : "Gemini";
       setStatus(`${modelLabel} selected highlights for ${count} of ${result.events.length} events.`, count === result.events.length ? "success" : "notice");
     } else {
       setStatus();
@@ -466,13 +458,11 @@ caseSelect.addEventListener("change", () => loadCase(caseSelect.value));
 engine.addEventListener("change", () => {
   markChanged(false);
   const val = engine.value;
-  apiKeyGroup.hidden = !(val === "gemini" || val === "openai");
+  apiKeyGroup.hidden = val !== "gemini";
   if (val === "ollama") {
     $("#engine-help").textContent = `Uses local ${config.model} via Ollama to select source excerpts.`;
   } else if (val === "gemini") {
-    $("#engine-help").textContent = `Uses ${config.cloud_models?.gemini || "gemini-2.5-flash"} to select source excerpts (works on Vercel & locally).`;
-  } else if (val === "openai") {
-    $("#engine-help").textContent = `Uses ${config.cloud_models?.openai || "gpt-4o-mini"} to select source excerpts (works on Vercel & locally).`;
+    $("#engine-help").textContent = `Uses ${config.cloud_models?.gemini || "gemini-3.1-flash-lite"} to select source excerpts (works on Vercel & locally).`;
   } else {
     $("#engine-help").textContent = "Uses fixed rules to select source excerpts.";
   }
@@ -557,7 +547,6 @@ async function start() {
     caseSelect.value = config.cases[0].id;
     setBusy(false);
     loadCase(caseSelect.value);
-    await analyzeRecords();
   } catch {
     setStatus("The classroom examples could not load. Restart the app and refresh this page.", "notice");
   }
