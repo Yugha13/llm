@@ -10,8 +10,19 @@ class StorageError(RuntimeError):
 
 def supabase_config():
     url = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
+    if url.endswith("/rest/v1"):
+        url = url[:-8]
     key = (os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_ANON_KEY") or "").strip()
     return url, key
+
+
+def _headers(key, extra=None):
+    headers = {"apikey": key}
+    if key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {key}"
+    if extra:
+        headers.update(extra)
+    return headers
 
 
 def is_supabase_configured():
@@ -27,12 +38,7 @@ def save_analysis_to_supabase(entry):
     req = urllib.request.Request(
         endpoint,
         data=json.dumps(entry, ensure_ascii=False).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "apikey": key,
-            "Authorization": f"Bearer {key}",
-            "Prefer": "return=representation",
-        },
+        headers=_headers(key, {"Content-Type": "application/json", "Prefer": "return=representation"}),
         method="POST",
     )
     try:
@@ -50,10 +56,7 @@ def list_analyses_from_supabase(limit=20):
     endpoint = f"{url}/rest/v1/clinical_analyses?select=id,created_at,case_title,engine,document_count,event_count,code_count,codes,alerts,result&order=created_at.desc&limit={int(limit)}"
     req = urllib.request.Request(
         endpoint,
-        headers={
-            "apikey": key,
-            "Authorization": f"Bearer {key}",
-        },
+        headers=_headers(key),
         method="GET",
     )
     try:
