@@ -195,15 +195,15 @@ function sourceButton(highlights, snapshot) {
   button.lastChild.setAttribute("aria-hidden", "true");
   button.addEventListener("click", () => {
     const first = highlights[0];
-    const record = snapshot[Number(first.document_id.slice(1)) - 1];
+    const record = snapshot?.[Number(first.document_id.slice(1)) - 1];
     $("#source-heading").textContent = first.title;
-    $("#source-meta").textContent = record.kind;
+    $("#source-meta").textContent = record ? record.kind : "Saved Audit Excerpt";
     $("#source-excerpts").replaceChildren(...highlights.map((item) => {
       const excerpt = element("blockquote", "excerpt");
       excerpt.append(element("span", "line-label", `Line ${item.line}`), element("p", "", item.quote));
       return excerpt;
     }));
-    $("#source-text").textContent = record.text;
+    $("#source-text").textContent = record ? record.text : highlights.map((h) => `[Line ${h.line}] ${h.quote}`).join("\n");
     sourceDialog.showModal();
     $(".dialog-body", sourceDialog).scrollTop = 0;
   });
@@ -592,6 +592,8 @@ copyButton.addEventListener("click", async () => {
   }
 });
 
+let evalRanOnce = false;
+
 function switchView(viewName) {
   for (const pill of document.querySelectorAll(".nav-pill")) {
     pill.classList.toggle("active", pill.dataset.view === viewName);
@@ -600,7 +602,56 @@ function switchView(viewName) {
     view.hidden = view.id !== `view-${viewName}`;
   }
   if (viewName === "history") void loadHistory();
+  if (viewName === "dataset" && !evalRanOnce) {
+    evalRanOnce = true;
+    void runLiveBenchmark();
+  }
 }
+
+async function runLiveBenchmark() {
+  const btn = $("#run-eval");
+  const engineSel = $("#eval-engine");
+  const statusEl = $("#eval-status");
+  const casesEl = $("#eval-cases");
+  btn.disabled = true;
+  statusEl.textContent = `Running live evaluation (${engineSel.value}) across all 6 benchmark cases…`;
+  try {
+    const body = { engine: engineSel.value };
+    if (engineSel.value === "gemini" && apiKeyInput.value.trim()) {
+      body.api_key = apiKeyInput.value.trim();
+    }
+    const resp = await fetch("/api/evaluate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "Evaluation failed.");
+
+    $("#eval-pass").textContent = `${data.cases_passed} / ${data.total_cases} (${Math.round((data.cases_passed / data.total_cases) * 100)}%)`;
+    $("#eval-f1").textContent = `${data.f1.toFixed(2)} (P ${data.precision.toFixed(2)} / R ${data.recall.toFixed(2)})`;
+    $("#eval-cites").textContent = `${data.citations_verified} / ${data.citations_total} (${Math.round((data.citations_verified / data.citations_total) * 100)}%)`;
+    $("#eval-facts").textContent = `${data.fact_hits} / ${data.fact_total} (${(data.fact_recall * 100).toFixed(1)}%)`;
+    statusEl.textContent = `Live ${data.engine} benchmark completed in ${data.runtime_ms} ms.`;
+
+    casesEl.replaceChildren(...data.per_case.map((c) => {
+      const row = element("div", "eval-case-row");
+      const left = element("span");
+      left.append(
+        element("strong", "", c.name),
+        element("span", "code-rationale", ` · Codes: ${c.predicted_codes.join(", ") || "none"} · Facts: ${c.fact_hits}/${c.fact_total}`),
+      );
+      row.append(left, element("span", c.passed ? "pass-pill" : "fail-pill", c.passed ? "PASS" : "FAIL"));
+      return row;
+    }));
+  } catch (err) {
+    statusEl.textContent = `Evaluation error: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$("#run-eval").addEventListener("click", () => { void runLiveBenchmark(); });
 
 for (const pill of document.querySelectorAll(".nav-pill")) {
   pill.addEventListener("click", () => switchView(pill.dataset.view));

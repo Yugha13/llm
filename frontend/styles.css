@@ -191,6 +191,12 @@ textarea { padding: 10px; line-height: 1.55; resize: vertical; }
 .subhead { font-size: 15px; margin-top: 8px; }
 .arch-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; color: #36505c; }
 .history-card { border: 1px solid var(--line); border-radius: 11px; padding: 12px 14px; background: #fbfcfd; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.eval-controls { display: flex; gap: 8px; align-items: center; }
+.eval-controls select { width: auto; }
+.eval-cases { display: grid; gap: 6px; margin-top: 4px; }
+.eval-case-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfd; font-size: 12px; }
+.pass-pill { background: #e2f2ed; color: var(--teal-dark); padding: 2px 7px; border-radius: 999px; font-weight: 700; }
+.fail-pill { background: #fdeaea; color: #8c2323; padding: 2px 7px; border-radius: 999px; font-weight: 700; }
 @media (max-width: 900px) {
   .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-inline: 16px; }
   .lab-layout { grid-template-columns: minmax(0, 1fr); }

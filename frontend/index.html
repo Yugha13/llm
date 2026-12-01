@@ -127,16 +127,25 @@
           <div class="panel-heading">
             <div>
               <h2>Model &amp; Evaluation Scorecard</h2>
-              <p>Benchmark comparison across deterministic baseline, local Ollama, and Gemini RAG engines.</p>
+              <p>Run live benchmark evaluations across the 6 held-out clinical cases.</p>
+            </div>
+            <div class="eval-controls">
+              <select id="eval-engine" aria-label="Evaluation engine">
+                <option value="baseline">Baseline</option>
+                <option value="gemini">Gemini RAG</option>
+              </select>
+              <button type="button" class="button primary" id="run-eval">Run Live Benchmark</button>
             </div>
           </div>
           <div class="lab-body">
+            <div id="eval-status" class="code-rationale">Click Run Live Benchmark to compute real-time metrics.</div>
             <div class="scorecard-grid">
-              <div class="score-tile"><span>Benchmark Pass Rate</span><strong>6 / 6 (100%)</strong></div>
-              <div class="score-tile"><span>ICD-10 Code F1</span><strong>1.00</strong></div>
-              <div class="score-tile"><span>Citation Fidelity</span><strong>51 / 51 (100%)</strong></div>
-              <div class="score-tile"><span>Key-Fact Recall</span><strong>22 / 24 (91.7%)</strong></div>
+              <div class="score-tile"><span>Benchmark Pass Rate</span><strong id="eval-pass">—</strong></div>
+              <div class="score-tile"><span>ICD-10 Code F1</span><strong id="eval-f1">—</strong></div>
+              <div class="score-tile"><span>Citation Fidelity</span><strong id="eval-cites">—</strong></div>
+              <div class="score-tile"><span>Key-Fact Recall</span><strong id="eval-facts">—</strong></div>
             </div>
+            <div id="eval-cases" class="eval-cases"></div>
             <h3 class="subhead">Why this architecture?</h3>
             <ul class="arch-list">
               <li><strong>Extractive ID Grounding:</strong> LLMs only return existing span IDs (<code>S1</code>, <code>S3</code>) via strict JSON schema—eliminating fabricated clinical statements.</li>

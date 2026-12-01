@@ -4,6 +4,7 @@ import os
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from clinical_notes.benchmark import run_benchmark
 from clinical_notes.cloud_llm import DEFAULT_GEMINI_MODEL, select_with_gemini
 from clinical_notes.ollama import DEFAULT_MODEL, ModelError, select_with_ollama, validate_model_name
 from clinical_notes.pipeline import (
@@ -87,6 +88,27 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(404, {"error": "Page unavailable."})
 
     def do_POST(self):
+        if self.path == "/api/evaluate":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                payload = json.loads(self.rfile.read(length).decode("utf-8")) if length > 0 else {}
+                engine = payload.get("engine", "baseline")
+                if engine not in ("baseline", "ollama", "gemini"):
+                    raise InputError("Choose baseline, Ollama, or Gemini.")
+                if engine == "ollama":
+                    selector = self.server.selector
+                elif engine == "gemini":
+                    selector = partial(select_with_gemini, api_key=payload.get("api_key"))
+                else:
+                    selector = None
+                self.send_json(200, run_benchmark(selector, engine_name=engine))
+            except InputError as exc:
+                self.send_json(422, {"error": str(exc)})
+            except ModelError as exc:
+                self.send_json(503, {"error": str(exc)})
+            except (ValueError, UnicodeError, json.JSONDecodeError) as exc:
+                self.send_json(400, {"error": str(exc)})
+            return
         if self.path == "/api/history":
             if not is_supabase_configured():
                 self.send_json(200, {"saved": False, "storage": "browser"})
