@@ -76,6 +76,16 @@ class PipelineTest(unittest.TestCase):
             with self.subTest(input_records=input_records), self.assertRaises(InputError):
                 analyze(input_records)
 
+    def test_type1_diabetes_is_not_coded_as_type2_and_audit_trace_is_present(self):
+        result = analyze([
+            record("Assessment: Type 1 diabetes mellitus.\nCreatinine: 1.9 mg/dL (flagged high).", date="2026-11-20"),
+            record("Pneumonia was ruled out.", "Discharge summary", "2026-11-21"),
+        ])
+        self.assertEqual(result["codes"], [])
+        self.assertEqual(len(result["agent_trace"]), 3)
+        self.assertTrue(any(item["trigger"].lower() == "flagged high" for item in result["alerts"]))
+        self.assertTrue(any(item["code"] == "J18.9" for item in result["suppressed"]))
+
 
 class ModelSelectionTest(unittest.TestCase):
     def setUp(self):

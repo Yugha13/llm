@@ -1,5 +1,6 @@
 import json
 import sys
+from functools import partial
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
@@ -7,6 +8,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from clinical_notes.cloud_llm import (
+    DEFAULT_GEMINI_MODEL, DEFAULT_OPENAI_MODEL, select_with_gemini, select_with_openai,
+)
 from clinical_notes.ollama import ModelError
 from clinical_notes.pipeline import InputError, analyze
 
@@ -53,11 +57,22 @@ class handler(BaseHTTPRequestHandler):
             if not isinstance(payload, dict):
                 raise InputError("Provide an object with an engine and documents.")
             engine = payload.get("engine", "baseline")
-            if engine not in ("baseline", "ollama"):
-                raise InputError("Choose the baseline or Ollama engine.")
+            if engine not in ("baseline", "ollama", "gemini", "openai"):
+                raise InputError("Choose baseline, Ollama, Gemini, or OpenAI.")
             if engine == "ollama":
-                raise ModelError("Ollama is a local LLM service and is not reachable in the cloud deployment. Please use the baseline engine or run locally.")
-            result = analyze(payload.get("documents"), None)
+                raise ModelError("Ollama is a local LLM service and is not reachable in the cloud deployment. Please use Gemini, OpenAI, or the baseline engine.")
+            api_key = payload.get("api_key")
+            if engine == "gemini":
+                selector = partial(select_with_gemini, api_key=api_key)
+            elif engine == "openai":
+                selector = partial(select_with_openai, api_key=api_key)
+            else:
+                selector = None
+            result = analyze(payload.get("documents"), selector, engine_name=engine)
+            if engine == "gemini":
+                result["model"] = DEFAULT_GEMINI_MODEL
+            elif engine == "openai":
+                result["model"] = DEFAULT_OPENAI_MODEL
             self.send_json(200, result)
         except (UnicodeError, json.JSONDecodeError):
             self.send_json(400, {"error": "Send valid UTF-8 JSON."})

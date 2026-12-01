@@ -3,6 +3,9 @@ const form = $("#records-form");
 const recordList = $("#records");
 const caseSelect = $("#case-select");
 const engine = $("#engine");
+const apiKeyGroup = $("#api-key-group");
+const apiKeyInput = $("#api-key");
+const liveMode = $("#live-mode");
 const run = $("#run");
 const exportButton = $("#export");
 const copyButton = $("#copy");
@@ -19,6 +22,8 @@ let latest;
 let busy = false;
 let dirty = false;
 let inputVersion = 0;
+let liveTimer;
+let codeReviews = {};
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -52,6 +57,10 @@ function markChanged(caseEdited = true) {
   copyButton.disabled = true;
   if (latest) setStatus("Inputs changed. Run analysis to refresh these results.", "notice");
   if (caseEdited && caseSelect.value) $("#case-description").textContent = "Editing a copy of this synthetic example.";
+  if (caseEdited && liveMode.checked && engine.value === "baseline") {
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(() => { void analyzeRecords(false); }, 600);
+  }
 }
 
 function setExpanded(card, expanded) {
@@ -229,29 +238,114 @@ function renderTimeline(result, snapshot) {
   $("#timeline-panel").replaceChildren(timeline);
 }
 
+function renderAgentTrace(result) {
+  const container = $("#agent-trace");
+  const list = $("#agent-trace-list");
+  if (!result.agent_trace || !result.agent_trace.length) {
+    container.hidden = true;
+    return;
+  }
+  list.replaceChildren(...result.agent_trace.map((step) => {
+    const li = element("li", "agent-trace-item");
+    const left = element("span");
+    left.append(element("strong", "", step.agent), element("span", "", ` — ${step.summary}`));
+    li.append(left, element("span", "agent-time", `${step.duration_ms} ms`));
+    return li;
+  }));
+  container.hidden = false;
+}
+
+function renderAlerts(result, snapshot) {
+  const container = $("#clinical-alerts");
+  if (!result.alerts || !result.alerts.length) {
+    container.hidden = true;
+    container.replaceChildren();
+    return;
+  }
+  container.replaceChildren(...result.alerts.map((alert) => {
+    const banner = element("div", "alert-banner");
+    banner.dataset.severity = alert.severity;
+    const msg = element("span");
+    msg.append(
+      element("span", "alert-badge", alert.severity === "high" ? "Clinical Alert" : "Watch"),
+      element("span", "", `${alert.trigger} — "${alert.evidence.quote}"`),
+    );
+    banner.append(msg, sourceButton([alert.evidence], snapshot));
+    return banner;
+  }));
+  container.hidden = false;
+}
+
 function renderCodes(result, snapshot) {
   const panel = $("#codes-panel");
-  panel.replaceChildren(element("p", "coding-note", "Suggestions use documented diagnoses and a verified U.S. ICD-10-CM catalog. Review the source before using a code."));
+  panel.replaceChildren(element("p", "coding-note", "Suggestions use documented diagnoses and a verified U.S. ICD-10-CM catalog. Review the source and accept or reject each suggestion."));
   if (result.codes.length) {
     const list = element("ul", "code-list");
     for (const item of result.codes) {
       const card = element("li", "code-card");
+      if (codeReviews[item.code]) card.dataset.review = codeReviews[item.code];
       const heading = element("div", "code-heading");
       heading.append(element("span", "code-chip", item.code), element("h3", "", item.description));
+      const rationale = item.rationale ? element("p", "code-rationale", item.rationale) : null;
       const quote = element("blockquote", "excerpt", item.evidence.quote);
-      card.append(heading, quote, sourceButton([item.evidence], snapshot));
+
+      const footer = element("div", "code-footer");
+      footer.append(sourceButton([item.evidence], snapshot));
+
+      const reviewActions = element("div", "review-actions");
+      const acceptBtn = element("button", "review-btn accept", "Accept");
+      acceptBtn.type = "button";
+      acceptBtn.setAttribute("aria-pressed", String(codeReviews[item.code] === "accepted"));
+      const rejectBtn = element("button", "review-btn reject", "Reject");
+      rejectBtn.type = "button";
+      rejectBtn.setAttribute("aria-pressed", String(codeReviews[item.code] === "rejected"));
+
+      acceptBtn.addEventListener("click", () => {
+        codeReviews[item.code] = codeReviews[item.code] === "accepted" ? "" : "accepted";
+        card.dataset.review = codeReviews[item.code];
+        acceptBtn.setAttribute("aria-pressed", String(codeReviews[item.code] === "accepted"));
+        rejectBtn.setAttribute("aria-pressed", "false");
+      });
+      rejectBtn.addEventListener("click", () => {
+        codeReviews[item.code] = codeReviews[item.code] === "rejected" ? "" : "rejected";
+        card.dataset.review = codeReviews[item.code];
+        rejectBtn.setAttribute("aria-pressed", String(codeReviews[item.code] === "rejected"));
+        acceptBtn.setAttribute("aria-pressed", "false");
+      });
+      reviewActions.append(acceptBtn, rejectBtn);
+      footer.append(reviewActions);
+
+      card.append(heading);
+      if (rationale) card.append(rationale);
+      card.append(quote, footer);
       list.append(card);
     }
     panel.append(list);
   } else {
     panel.append(element("p", "empty", "No documented diagnosis matched the catalog. Try specifying terms like Asthma, Hypertension, Sepsis, UTI, Heart failure, etc."));
   }
+
+  if (result.suppressed && result.suppressed.length) {
+    const suppressedDetails = element("details", "catalog");
+    suppressedDetails.append(element("summary", "", `Suppressed & ignored mentions (${result.suppressed.length})`));
+    const supList = element("div", "suppressed-list");
+    for (const sup of result.suppressed) {
+      const row = element("div", "suppressed-item");
+      row.append(
+        element("strong", "", `${sup.code} · ${sup.description}`),
+        element("p", "code-rationale", `${sup.reason} — "${sup.evidence.quote}" (Line ${sup.evidence.line})`),
+      );
+      supList.append(row);
+    }
+    suppressedDetails.append(supList);
+    panel.append(suppressedDetails);
+  }
+
   const supported = element("details", "catalog");
   supported.append(element("summary", "", `Search & view ${config.catalog.length} supported ICD-10 codes`));
   const searchInput = element("input", "catalog-search");
   searchInput.type = "search";
   searchInput.placeholder = "Search condition or code (e.g. asthma, heart failure, I10)...";
-  searchInput.style.cssText = "margin-top: 10px; margin-bottom: 8px; font-size: 13px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); width: 100%; box-sizing: border-box;";
   supported.append(searchInput);
 
   const rows = element("dl");
@@ -277,12 +371,21 @@ function renderCodes(result, snapshot) {
 
 function renderResults(result, records) {
   latest = result;
-  const mode = result.engine === "ollama" ? `Ollama · ${result.model}` : "Rule-based baseline";
+  codeReviews = {};
+  const labels = {
+    ollama: `Ollama · ${result.model || config.model}`,
+    gemini: `Gemini · ${result.model || "gemini-2.5-flash"}`,
+    openai: `OpenAI · ${result.model || "gpt-4o-mini"}`,
+    baseline: "Rule-based baseline",
+  };
+  const mode = labels[result.engine] || "Rule-based baseline";
   $("#result-context").textContent = `${mode} · ${result.document_count} ${result.document_count === 1 ? "record" : "records"}`;
   for (const [selector, count] of [["#timeline-count", result.events.length], ["#codes-count", result.codes.length]]) {
     $(selector).textContent = count;
     $(selector).hidden = false;
   }
+  renderAgentTrace(result);
+  renderAlerts(result, records);
   renderTimeline(result, records);
   renderCodes(result, records);
   exportButton.disabled = false;
@@ -323,19 +426,29 @@ async function analyzeRecords(showResults = false) {
   const mode = engine.value;
   const submittedVersion = inputVersion;
   setBusy(true);
-  setStatus(mode === "ollama" ? "Ollama is selecting evidence from the records…" : "Analyzing records…", "working");
+  const workingMsg = {
+    ollama: "Ollama is selecting evidence from the records…",
+    gemini: "Gemini agent is selecting evidence from the records…",
+    openai: "OpenAI agent is selecting evidence from the records…",
+  }[mode] || "Analyzing records…";
+  setStatus(workingMsg, "working");
   try {
+    const requestPayload = { engine: mode, documents: records };
+    if ((mode === "gemini" || mode === "openai") && apiKeyInput.value.trim()) {
+      requestPayload.api_key = apiKeyInput.value.trim();
+    }
     const response = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ engine: mode, documents: records }) });
+      body: JSON.stringify(requestPayload) });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Analysis failed. Check the records and try again.");
     renderResults(result, records);
     dirty = submittedVersion !== inputVersion;
     if (dirty) {
       setStatus("Inputs changed. Run analysis to refresh these results.", "notice");
-    } else if (mode === "ollama") {
+    } else if (mode === "ollama" || mode === "gemini" || mode === "openai") {
       const count = result.model_event_count;
-      setStatus(`Ollama selected highlights for ${count} of ${result.events.length} events.`, count === result.events.length ? "success" : "notice");
+      const modelLabel = mode === "ollama" ? "Ollama" : mode === "gemini" ? "Gemini" : "OpenAI";
+      setStatus(`${modelLabel} selected highlights for ${count} of ${result.events.length} events.`, count === result.events.length ? "success" : "notice");
     } else {
       setStatus();
     }
@@ -352,7 +465,17 @@ form.addEventListener("submit", (event) => { event.preventDefault(); void analyz
 caseSelect.addEventListener("change", () => loadCase(caseSelect.value));
 engine.addEventListener("change", () => {
   markChanged(false);
-  $("#engine-help").textContent = engine.value === "ollama" ? `Uses ${config.model} to select source excerpts.` : "Uses fixed rules to select source excerpts.";
+  const val = engine.value;
+  apiKeyGroup.hidden = !(val === "gemini" || val === "openai");
+  if (val === "ollama") {
+    $("#engine-help").textContent = `Uses local ${config.model} via Ollama to select source excerpts.`;
+  } else if (val === "gemini") {
+    $("#engine-help").textContent = `Uses ${config.cloud_models?.gemini || "gemini-2.5-flash"} to select source excerpts (works on Vercel & locally).`;
+  } else if (val === "openai") {
+    $("#engine-help").textContent = `Uses ${config.cloud_models?.openai || "gpt-4o-mini"} to select source excerpts (works on Vercel & locally).`;
+  } else {
+    $("#engine-help").textContent = "Uses fixed rules to select source excerpts.";
+  }
 });
 $("#add-record").addEventListener("click", () => {
   const card = addRecord({}, true);

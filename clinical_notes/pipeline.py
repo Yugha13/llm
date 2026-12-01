@@ -1,5 +1,6 @@
 import json
 import re
+import time
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -184,23 +185,77 @@ def evidence(document, span):
     return {"document_id": document.id, "title": document.title, "line": span.line, "quote": span.quote}
 
 
-def suggest_codes(events):
+ALERT_PATTERN = re.compile(
+    r"\b(?:flagged\s+(?:high|low)|critical|abnormal|acute\s+kidney\s+injury|sepsis|myocardial\s+infarction|"
+    r"respiratory\s+failure|stroke|deep\s+vein\s+thrombosis|shortness\s+of\s+breath|chest\s+tightness)\b",
+    re.IGNORECASE,
+)
+
+
+def extract_clinical_alerts(events):
+    alerts = []
+    seen = set()
+    for event in events:
+        for span in event.spans:
+            if EXCLUDED_SECTION.search(span.section):
+                continue
+            match = ALERT_PATTERN.search(span.quote)
+            if not match:
+                continue
+            key = (event.document.id, span.line, span.quote)
+            if key in seen:
+                continue
+            seen.add(key)
+            trigger = match.group(0)
+            severity = "high" if re.search(r"flagged|critical|sepsis|infarction|failure|stroke", trigger, re.I) else "medium"
+            alerts.append({
+                "severity": severity,
+                "trigger": trigger,
+                "date": event.date,
+                "evidence": evidence(event.document, span),
+            })
+    return alerts
+
+
+def suggest_codes_with_audit(events):
     confirmed = {}
-    excluded = set()
+    excluded = {}
+    ignored = []
+    seen_ignored = set()
+
     for event in events:
         if event.document.kind == "Lab report":
             continue
         for span in event.spans:
-            if EXCLUDED_SECTION.search(span.section):
-                continue
             statement = BULLET.sub("", span.statement).rstrip(".!; ").strip()
             diagnosis = EXPLICIT_PREFIX.sub("", statement)
+            if EXCLUDED_SECTION.search(span.section):
+                for row in CODEBOOK:
+                    for term in row["terms"]:
+                        if re.search(rf"\b{re.escape(term)}\b", statement.casefold()):
+                            key = (row["code"], event.document.id, span.line)
+                            if key not in seen_ignored:
+                                seen_ignored.add(key)
+                                ignored.append({
+                                    "code": row["code"],
+                                    "description": row["description"],
+                                    "reason": f"Ignored: non-diagnostic section ({span.section or 'history/context'})",
+                                    "evidence": evidence(event.document, span),
+                                })
+                            break
+                continue
+
             for row in CODEBOOK:
                 code = row["code"]
                 term = row["denial_term"]
                 denial = rf"(?:\b(?:no (?:evidence of )?|negative for |ruled out )\b{term}\b|\b{term}\s+(?:was |is )?(?:ruled out|excluded|absent)\b)"
                 if re.search(denial, statement, re.IGNORECASE):
-                    excluded.add(code)
+                    excluded[code] = {
+                        "code": code,
+                        "description": row["description"],
+                        "reason": f"Suppressed: explicitly ruled out / denied in {event.document.kind}",
+                        "evidence": evidence(event.document, span),
+                    }
 
             is_diagnostic = bool(DIAGNOSIS_SECTION.search(span.section)) or (diagnosis != statement)
             if not is_diagnostic:
@@ -213,11 +268,27 @@ def suggest_codes(events):
             for cand in candidates:
                 cand_clean = BULLET.sub("", cand).rstrip(".!; ").strip()
                 if UNCONFIRMED_PREFIX.search(cand_clean):
+                    for row in CODEBOOK:
+                        for term in row["terms"]:
+                            if re.search(rf"\b{re.escape(term)}\b", cand_clean.casefold()):
+                                key = (row["code"], event.document.id, span.line)
+                                if key not in seen_ignored:
+                                    seen_ignored.add(key)
+                                    ignored.append({
+                                        "code": row["code"],
+                                        "description": row["description"],
+                                        "reason": "Ignored: uncertain / differential diagnosis",
+                                        "evidence": evidence(event.document, span),
+                                    })
+                                break
                     continue
                 cand_lower = cand_clean.casefold()
                 for row in CODEBOOK:
                     code = row["code"]
-                    if code == "E11.9" and re.search(r"\bwith (?:a )?complications?\b", cand_lower):
+                    if code == "E11.9" and (
+                        re.search(r"\bwith (?:a )?complications?\b", cand_lower)
+                        or re.search(r"\b(?:type\s*1|type\s*i|insulin[- ]dependent|gestational)\b", cand_lower)
+                    ):
                         continue
                     if code == "K21.9" and re.search(r"\bwith esophagitis\b", cand_lower):
                         continue
@@ -236,30 +307,86 @@ def suggest_codes(events):
                 row = next(r for r in CODEBOOK if r["code"] == code)
                 priority = (event.date or "", event.document.kind == "Discharge summary")
                 if code not in confirmed or priority > confirmed[code][0]:
+                    source_ctx = f"{span.section.title()} section" if span.section else "Explicit diagnostic statement"
                     confirmed[code] = (priority, {
-                        "code": code, "description": row["description"],
+                        "code": code,
+                        "description": row["description"],
+                        "rationale": f"Confirmed in {event.document.kind} ({source_ctx})",
                         "evidence": evidence(event.document, span),
                     })
-    return [confirmed[code][1] for code in sorted(confirmed.keys() - excluded)]
+
+    final_codes = [confirmed[code][1] for code in sorted(confirmed.keys() - excluded.keys())]
+    suppressed = [excluded[code] for code in sorted(excluded.keys())] + ignored
+    return final_codes, suppressed
 
 
-def analyze(records, selector=None):
+def suggest_codes(events):
+    codes, _ = suggest_codes_with_audit(events)
+    return codes
+
+
+def analyze(records, selector=None, engine_name=None):
+    t0 = time.perf_counter()
     documents = parse_documents(records)
     events = build_events(documents)
+    t_parse = round((time.perf_counter() - t0) * 1000, 2)
+
+    t1 = time.perf_counter()
     selections = selector(events) if selector else {}
+    t_select = round((time.perf_counter() - t1) * 1000, 2)
+
+    t2 = time.perf_counter()
+    codes, suppressed = suggest_codes_with_audit(events)
+    alerts = extract_clinical_alerts(events)
+    t_audit = round((time.perf_counter() - t2) * 1000, 2)
+
+    resolved_engine = engine_name or ("ollama" if selector else "baseline")
+    total_spans = sum(len(event.spans) for event in events)
+    dated_count = sum(1 for event in events if event.date)
+
+    agent_trace = [
+        {
+            "agent": "Temporal & ConText Parser Agent",
+            "status": "completed",
+            "duration_ms": t_parse,
+            "summary": f"Parsed {len(documents)} doc(s) into {len(events)} chronological event(s) ({dated_count} dated) and {total_spans} verifiable spans.",
+        },
+        {
+            "agent": "Evidence Selector Agent",
+            "status": "completed",
+            "duration_ms": t_select,
+            "summary": (
+                f"Selected highlights via {resolved_engine} ({len(selections)}/{len(events)} model-selected, "
+                f"{len(events) - len(selections)} baseline)."
+                if selector
+                else f"Selected top extractive highlights for {len(events)} event(s) using deterministic clinical salience."
+            ),
+        },
+        {
+            "agent": "ICD-10-CM Coding & Safety Auditor Agent",
+            "status": "completed",
+            "duration_ms": t_audit,
+            "summary": f"Confirmed {len(codes)} ICD-10-CM code(s), suppressed {len(suppressed)} non-diagnostic/denied mention(s), flagged {len(alerts)} clinical alert(s).",
+        },
+    ]
+
     return {
-        "engine": "ollama" if selector else "baseline",
+        "engine": resolved_engine,
         "document_count": len(documents),
         "model_event_count": len(selections),
         "events": [
             {
                 "id": event.id, "date": event.date, "kind": event.document.kind,
-                "title": event.document.title, "selected_by": "ollama" if event.id in selections else "baseline",
+                "title": event.document.title,
+                "selected_by": resolved_engine if event.id in selections else "baseline",
                 "highlights": [evidence(event.document, span) for span in (
                     selections[event.id] if event.id in selections else baseline_highlights(event)
                 )],
             }
             for event in events
         ],
-        "codes": suggest_codes(events),
+        "codes": codes,
+        "suppressed": suppressed,
+        "alerts": alerts,
+        "agent_trace": agent_trace,
     }

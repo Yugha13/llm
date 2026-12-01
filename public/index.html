@@ -48,8 +48,15 @@
             <select id="engine" aria-describedby="engine-help" disabled>
               <option value="baseline">Rule-based baseline</option>
               <option value="ollama">Local LLM via Ollama</option>
+              <option value="gemini">Cloud LLM · Gemini (API key)</option>
+              <option value="openai">Cloud LLM · OpenAI (API key)</option>
             </select>
             <p class="field-help" id="engine-help">Choose how to select timeline highlights.</p>
+            <div id="api-key-group" class="api-key-group" hidden>
+              <label for="api-key">API key <span>(kept in browser session only)</span></label>
+              <input id="api-key" type="password" autocomplete="off" placeholder="Paste Gemini or OpenAI API key">
+            </div>
+            <label class="live-toggle"><input id="live-mode" type="checkbox"> Real-time auto-analyze as you type (baseline)</label>
             <button class="button primary" id="run" type="submit" disabled>Run analysis <span aria-hidden="true">→</span></button>
             <p class="form-error" id="form-error" role="alert" hidden></p>
           </div>
@@ -69,6 +76,11 @@
         </div>
 
         <div id="result-status" class="result-status" role="status" hidden></div>
+        <details id="agent-trace" class="agent-trace" hidden>
+          <summary>Multi-agent pipeline trace</summary>
+          <ol id="agent-trace-list" class="agent-trace-list"></ol>
+        </details>
+        <div id="clinical-alerts" class="clinical-alerts" hidden></div>
         <div class="tabs" role="tablist" aria-label="Analysis results">
           <button type="button" id="tab-timeline" role="tab" aria-selected="true" aria-controls="timeline-panel">Timeline <span id="timeline-count" class="tab-count" hidden></span></button>
           <button type="button" id="tab-codes" role="tab" aria-selected="false" aria-controls="codes-panel" tabindex="-1">ICD-10-CM codes <span id="codes-count" class="tab-count" hidden></span></button>
