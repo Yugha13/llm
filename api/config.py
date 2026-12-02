@@ -16,6 +16,7 @@ from clinical_notes.rag import DATASET
 from clinical_notes.storage import is_supabase_configured
 
 CASES = json.loads((ROOT / "data" / "cases.json").read_text(encoding="utf-8"))
+PATIENTS = json.loads((ROOT / "data" / "patients.json").read_text(encoding="utf-8"))
 CONFIG = {
     "model": DEFAULT_MODEL,
     "cloud_models": {"gemini": DEFAULT_GEMINI_MODEL},
@@ -25,6 +26,7 @@ CONFIG = {
     "cases": [{key: item[key] for key in ("id", "name", "description", "documents")} for item in CASES],
     "catalog": [{key: row[key] for key in ("code", "description")} for row in CODEBOOK],
     "dataset": DATASET,
+    "patients": PATIENTS,
 }
 
 

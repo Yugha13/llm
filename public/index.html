@@ -4,181 +4,325 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>MedTrace AI · Clinical Notes Lab</title>
+  <title>MedTrace AI · Hospital Admission & Clinical Coding</title>
   <link rel="stylesheet" href="/styles.css">
   <script defer src="/app.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="shell topbar-inner">
-      <div class="wordmark"><span class="brand-mark" aria-hidden="true"></span>MedTrace AI <span class="wordmark-sub">Clinical Notes Lab</span></div>
-      <nav class="main-nav" aria-label="Primary views">
-        <button type="button" class="nav-pill active" data-view="workspace">Workspace</button>
-        <button type="button" class="nav-pill" data-view="dataset">Dataset &amp; Model Lab</button>
-        <button type="button" class="nav-pill" data-view="history">Audit History <span id="history-badge" class="tab-count" hidden></span></button>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <strong class="brand-title">MedTrace AI</strong>
+          <span class="brand-sub">Hospital Admission OS</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-view="dashboard">
+          <span class="nav-dot" aria-hidden="true"></span>Dashboard
+        </button>
+        <button type="button" class="nav-item" data-view="workspace">
+          <span class="nav-dot" aria-hidden="true"></span>Admission Workspace
+        </button>
+        <button type="button" class="nav-item" data-view="patients">
+          <span class="nav-dot" aria-hidden="true"></span>Patients &amp; History <span id="patients-badge" class="nav-badge">5</span>
+        </button>
+        <button type="button" class="nav-item" data-view="dataset">
+          <span class="nav-dot" aria-hidden="true"></span>Dataset &amp; Model Lab
+        </button>
+        <button type="button" class="nav-item" data-view="history">
+          <span class="nav-dot" aria-hidden="true"></span>Audit History <span id="history-badge" class="nav-badge" hidden>0</span>
+        </button>
       </nav>
-      <span class="classroom"><span aria-hidden="true"></span>Synthetic records only</span>
-    </div>
-  </header>
 
-  <main>
-    <section class="hero" aria-labelledby="page-title">
-      <div class="shell hero-inner">
-        <p class="eyebrow">Traceable Clinical NLP · RAG + Multi-Agent Coding</p>
-        <h1 id="page-title">Automated medical record<br class="hero-break"> summarization &amp; clinical coding</h1>
-        <p>Turn disjointed physician notes, discharge summaries, and lab reports into an audit-ready chronological timeline and evidence-backed ICD-10-CM diagnosis codes.</p>
+      <div class="sidebar-footer">
+        <div class="status-card">
+          <span class="status-label">Database</span>
+          <strong id="sidebar-db-status" class="status-val">Checking…</strong>
+        </div>
+        <div class="status-card">
+          <span class="status-label">LLM Engines</span>
+          <strong class="status-val">Gemini · Ollama · Rules</strong>
+        </div>
+        <span class="classroom"><span aria-hidden="true"></span>Synthetic records only</span>
       </div>
-    </section>
+    </aside>
 
-    <div id="view-workspace" class="app-view">
-      <div class="shell workspace">
-        <section class="panel input-panel" aria-labelledby="records-heading">
-          <div class="panel-heading">
+    <div class="main-area">
+      <header class="mobile-bar">
+        <button type="button" class="button" id="menu-toggle" aria-expanded="false">Menu</button>
+        <strong class="mobile-title">MedTrace AI</strong>
+        <span class="classroom"><span aria-hidden="true"></span>Synthetic</span>
+      </header>
+
+      <main class="content-wrap">
+        <!-- VIEW 1: HOSPITAL DASHBOARD -->
+        <section id="view-dashboard" class="app-view">
+          <div class="page-head">
             <div>
-              <h2 id="records-heading">Source records</h2>
-              <p>Load a sample or enter your own synthetic case.</p>
+              <p class="eyebrow">Hospital Command Center · Real-Time Analytics</p>
+              <h1>Clinical Admission &amp; Coding Dashboard</h1>
             </div>
-            <span class="counter" id="document-count"></span>
+            <button type="button" class="button primary" id="dash-new-admission">+ New Admission Analysis</button>
           </div>
 
-          <form id="records-form">
-            <div class="case-field">
-              <label for="case-select">Example case</label>
-              <select id="case-select" disabled></select>
-              <p class="field-help" id="case-description"></p>
+          <div class="dash-kpi-grid">
+            <div class="dash-kpi-card">
+              <span class="dash-kpi-label">Active Patients</span>
+              <strong id="dash-patients-count" class="dash-kpi-val">5</strong>
+              <span class="dash-kpi-sub">Inpatient, ED &amp; Outpatient</span>
             </div>
-            <div id="records"></div>
-            <button class="button add-button" id="add-record" type="button" disabled><span aria-hidden="true">+</span> Add record</button>
-            <div class="run-area">
-              <label for="engine">Summarization engine</label>
-              <select id="engine" aria-describedby="engine-help" disabled>
-                <option value="baseline">Rule-based baseline</option>
-                <option value="ollama">Local LLM via Ollama (qwen2.5:1.5b)</option>
-                <option value="gemini">Cloud LLM · Gemini (RAG-grounded)</option>
-              </select>
-              <p class="field-help" id="engine-help">Choose how to select timeline highlights.</p>
-              <div id="api-key-group" class="api-key-group" hidden>
-                <label for="api-key">Gemini API key <span>(optional if set on server)</span></label>
-                <input id="api-key" type="password" autocomplete="off" placeholder="Paste Gemini API key">
+            <div class="dash-kpi-card">
+              <span class="dash-kpi-label">Supabase Audits</span>
+              <strong id="dash-audits-count" class="dash-kpi-val">—</strong>
+              <span class="dash-kpi-sub">Persisted clinical records</span>
+            </div>
+            <div class="dash-kpi-card">
+              <span class="dash-kpi-label">Coding Accuracy (F1)</span>
+              <strong id="dash-f1" class="dash-kpi-val">1.00</strong>
+              <span class="dash-kpi-sub">100% Citation Fidelity</span>
+            </div>
+            <div class="dash-kpi-card accent">
+              <span class="dash-kpi-label">Clinical Alerts</span>
+              <strong id="dash-alerts-count" class="dash-kpi-val">—</strong>
+              <span class="dash-kpi-sub">Flagged labs &amp; high-acuity</span>
+            </div>
+          </div>
+
+          <div class="analytics-grid">
+            <section class="panel chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>Top Documented ICD-10-CM Diagnoses</h2>
+                  <p>Distribution across audited hospital admissions in Supabase.</p>
+                </div>
               </div>
-              <button class="button primary" id="run" type="submit" disabled>Run analysis <span aria-hidden="true">→</span></button>
-              <p class="form-error" id="form-error" role="alert" hidden></p>
-            </div>
-          </form>
-        </section>
+              <div id="chart-codes" class="chart-body"></div>
+            </section>
 
-        <section class="panel output-panel" aria-labelledby="results-heading">
-          <div class="panel-heading">
-            <div>
-              <h2 id="results-heading">Analysis results</h2>
-              <p id="result-context">Click Run analysis to generate timeline and codes.</p>
-            </div>
-            <div class="actions-group">
-              <button class="button save-button" id="save-audit" type="button" disabled title="Save to Audit History">Save</button>
-              <button class="button print-button" id="print-report" type="button" disabled title="Print or Save as PDF">Print</button>
-              <button class="button copy-button" id="copy" type="button" disabled title="Copy clinical summary and codes">Copy</button>
-              <button class="button export-button" id="export" type="button" disabled>Export JSON</button>
-            </div>
+            <section class="panel chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>Audit Readiness &amp; Grounding</h2>
+                  <p>Verifiable source citations vs. suppressed/ruled-out mentions.</p>
+                </div>
+              </div>
+              <div id="chart-donut" class="chart-body donut-wrap"></div>
+            </section>
           </div>
 
-          <div id="kpi-strip" class="kpi-strip" hidden>
-            <div class="kpi-card"><span class="kpi-label">Events</span><strong id="kpi-events" class="kpi-val">0</strong></div>
-            <div class="kpi-card"><span class="kpi-label">ICD-10 Codes</span><strong id="kpi-codes" class="kpi-val">0</strong></div>
-            <div class="kpi-card"><span class="kpi-label">Citation Fidelity</span><strong id="kpi-fidelity" class="kpi-val">100%</strong></div>
-            <div class="kpi-card"><span class="kpi-label">Alerts</span><strong id="kpi-alerts" class="kpi-val">0</strong></div>
-            <div class="kpi-card"><span class="kpi-label">Runtime</span><strong id="kpi-time" class="kpi-val">0 ms</strong></div>
-          </div>
-
-          <div id="result-status" class="result-status" role="status" hidden></div>
-          <div id="clinical-alerts" class="clinical-alerts" hidden></div>
-
-          <div class="tabs" role="tablist" aria-label="Analysis results">
-            <button type="button" id="tab-timeline" role="tab" aria-selected="true" aria-controls="timeline-panel">Timeline <span id="timeline-count" class="tab-count" hidden></span></button>
-            <button type="button" id="tab-codes" role="tab" aria-selected="false" aria-controls="codes-panel" tabindex="-1">ICD-10-CM codes <span id="codes-count" class="tab-count" hidden></span></button>
-            <button type="button" id="tab-rag" role="tab" aria-selected="false" aria-controls="rag-panel" tabindex="-1">RAG &amp; Agents <span id="rag-count" class="tab-count" hidden></span></button>
-          </div>
-          <section class="tab-panel" id="timeline-panel" role="tabpanel" aria-labelledby="tab-timeline" tabindex="0">
-            <p class="empty">Click <strong>Run analysis</strong> to generate the chronological timeline.</p>
-          </section>
-          <section class="tab-panel" id="codes-panel" role="tabpanel" aria-labelledby="tab-codes" tabindex="0" hidden>
-            <p class="empty">Click <strong>Run analysis</strong> to see ICD-10-CM code suggestions.</p>
-          </section>
-          <section class="tab-panel" id="rag-panel" role="tabpanel" aria-labelledby="tab-rag" tabindex="0" hidden>
-            <p class="empty">Click <strong>Run analysis</strong> to inspect the 4-agent trace and TF-IDF retrieved dataset examples.</p>
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Current Hospital Census &amp; Admissions</h2>
+                <p>Click any patient to inspect their profile, past medical history, or run admission coding.</p>
+              </div>
+              <button type="button" class="button" id="dash-view-patients">View All Patients →</button>
+            </div>
+            <div id="dash-census-list" class="census-list"></div>
           </section>
         </section>
-      </div>
-    </div>
 
-    <div id="view-dataset" class="app-view" hidden>
-      <div class="shell lab-layout">
-        <section class="panel lab-panel">
-          <div class="panel-heading">
-            <div>
-              <h2>Clinical Training &amp; RAG Dataset</h2>
-              <p>Annotated reference records used for TF-IDF few-shot retrieval grounding and evaluation.</p>
+        <!-- VIEW 2: ADMISSION WORKSPACE -->
+        <section id="view-workspace" class="app-view" hidden>
+          <div id="active-patient-banner" class="patient-banner">
+            <div class="patient-banner-main">
+              <div class="patient-avatar" id="banner-avatar">PT</div>
+              <div>
+                <div class="patient-banner-top">
+                  <strong id="banner-name">Select a patient or enter custom records</strong>
+                  <span id="banner-mrn" class="code-chip">Walk-in</span>
+                  <span id="banner-status" class="sim-badge">Ready</span>
+                </div>
+                <p id="banner-meta" class="code-rationale">Load any hospital patient from the selector below or start a blank admission.</p>
+              </div>
             </div>
-            <span class="counter" id="dataset-count">10 examples</span>
+            <div class="patient-banner-vitals" id="banner-vitals"></div>
           </div>
-          <div id="dataset-list" class="lab-body"></div>
+
+          <div class="workspace">
+            <section class="panel input-panel" aria-labelledby="records-heading">
+              <div class="panel-heading">
+                <div>
+                  <h2 id="records-heading">Source records</h2>
+                  <p>Load a patient admission or enter synthetic notes.</p>
+                </div>
+                <span class="counter" id="document-count"></span>
+              </div>
+
+              <form id="records-form">
+                <div class="case-field">
+                  <label for="case-select">Patient / Example Case</label>
+                  <select id="case-select" disabled></select>
+                  <p class="field-help" id="case-description"></p>
+                </div>
+                <div id="records"></div>
+                <button class="button add-button" id="add-record" type="button" disabled><span aria-hidden="true">+</span> Add record</button>
+                <div class="run-area">
+                  <label for="engine">Summarization engine</label>
+                  <select id="engine" aria-describedby="engine-help" disabled>
+                    <option value="baseline">Rule-based baseline</option>
+                    <option value="ollama">Local LLM via Ollama (qwen2.5:1.5b)</option>
+                    <option value="gemini">Cloud LLM · Gemini (RAG-grounded)</option>
+                  </select>
+                  <p class="field-help" id="engine-help">Choose how to select timeline highlights.</p>
+                  <div id="api-key-group" class="api-key-group" hidden>
+                    <label for="api-key">Gemini API key <span>(optional if set on server)</span></label>
+                    <input id="api-key" type="password" autocomplete="off" placeholder="Paste Gemini API key">
+                  </div>
+                  <button class="button primary" id="run" type="submit" disabled>Run analysis <span aria-hidden="true">→</span></button>
+                  <p class="form-error" id="form-error" role="alert" hidden></p>
+                </div>
+              </form>
+            </section>
+
+            <section class="panel output-panel" aria-labelledby="results-heading">
+              <div class="panel-heading">
+                <div>
+                  <h2 id="results-heading">Analysis results</h2>
+                  <p id="result-context">Click Run analysis to generate timeline and codes.</p>
+                </div>
+                <div class="actions-group">
+                  <button class="button save-button" id="save-audit" type="button" disabled title="Save to Supabase Audit History">Save</button>
+                  <button class="button print-button" id="print-report" type="button" disabled title="Print or Save as PDF">Print</button>
+                  <button class="button copy-button" id="copy" type="button" disabled title="Copy clinical summary and codes">Copy</button>
+                  <button class="button export-button" id="export" type="button" disabled>Export JSON</button>
+                </div>
+              </div>
+
+              <div id="kpi-strip" class="kpi-strip" hidden>
+                <div class="kpi-card"><span class="kpi-label">Events</span><strong id="kpi-events" class="kpi-val">0</strong></div>
+                <div class="kpi-card"><span class="kpi-label">ICD-10 Codes</span><strong id="kpi-codes" class="kpi-val">0</strong></div>
+                <div class="kpi-card"><span class="kpi-label">Citation Fidelity</span><strong id="kpi-fidelity" class="kpi-val">100%</strong></div>
+                <div class="kpi-card"><span class="kpi-label">Alerts</span><strong id="kpi-alerts" class="kpi-val">0</strong></div>
+                <div class="kpi-card"><span class="kpi-label">Runtime</span><strong id="kpi-time" class="kpi-val">0 ms</strong></div>
+              </div>
+
+              <div id="result-status" class="result-status" role="status" hidden></div>
+              <div id="clinical-alerts" class="clinical-alerts" hidden></div>
+
+              <div class="tabs" role="tablist" aria-label="Analysis results">
+                <button type="button" id="tab-timeline" role="tab" aria-selected="true" aria-controls="timeline-panel">Timeline <span id="timeline-count" class="tab-count" hidden></span></button>
+                <button type="button" id="tab-codes" role="tab" aria-selected="false" aria-controls="codes-panel" tabindex="-1">ICD-10-CM codes <span id="codes-count" class="tab-count" hidden></span></button>
+                <button type="button" id="tab-rag" role="tab" aria-selected="false" aria-controls="rag-panel" tabindex="-1">RAG &amp; Agents <span id="rag-count" class="tab-count" hidden></span></button>
+              </div>
+              <section class="tab-panel" id="timeline-panel" role="tabpanel" aria-labelledby="tab-timeline" tabindex="0">
+                <p class="empty">Click <strong>Run analysis</strong> to generate the chronological timeline.</p>
+              </section>
+              <section class="tab-panel" id="codes-panel" role="tabpanel" aria-labelledby="tab-codes" tabindex="0" hidden>
+                <p class="empty">Click <strong>Run analysis</strong> to see ICD-10-CM code suggestions.</p>
+              </section>
+              <section class="tab-panel" id="rag-panel" role="tabpanel" aria-labelledby="tab-rag" tabindex="0" hidden>
+                <p class="empty">Click <strong>Run analysis</strong> to inspect the 4-agent trace and TF-IDF retrieved dataset examples.</p>
+              </section>
+            </section>
+          </div>
         </section>
 
-        <section class="panel lab-panel">
-          <div class="panel-heading">
+        <!-- VIEW 3: PATIENTS & PAST HISTORY -->
+        <section id="view-patients" class="app-view" hidden>
+          <div class="page-head">
             <div>
-              <h2>Model &amp; Evaluation Scorecard</h2>
-              <p>Run live benchmark evaluations across the 6 held-out clinical cases.</p>
+              <p class="eyebrow">Electronic Health Record Directory</p>
+              <h1>Patients &amp; Past Medical History</h1>
             </div>
-            <div class="eval-controls">
-              <select id="eval-engine" aria-label="Evaluation engine">
-                <option value="baseline">Baseline</option>
-                <option value="gemini">Gemini RAG</option>
-              </select>
-              <button type="button" class="button primary" id="run-eval">Run Live Benchmark</button>
-            </div>
+            <input type="search" id="patient-search" class="patient-search" placeholder="Search patient by name, MRN, or ward…">
           </div>
-          <div class="lab-body">
-            <div id="eval-status" class="code-rationale">Click Run Live Benchmark to compute real-time metrics.</div>
-            <div class="scorecard-grid">
-              <div class="score-tile"><span>Benchmark Pass Rate</span><strong id="eval-pass">—</strong></div>
-              <div class="score-tile"><span>ICD-10 Code F1</span><strong id="eval-f1">—</strong></div>
-              <div class="score-tile"><span>Citation Fidelity</span><strong id="eval-cites">—</strong></div>
-              <div class="score-tile"><span>Key-Fact Recall</span><strong id="eval-facts">—</strong></div>
-            </div>
-            <div id="eval-cases" class="eval-cases"></div>
-            <h3 class="subhead">Why this architecture?</h3>
-            <ul class="arch-list">
-              <li><strong>Extractive ID Grounding:</strong> LLMs only return existing span IDs (<code>S1</code>, <code>S3</code>) via strict JSON schema—eliminating fabricated clinical statements.</li>
-              <li><strong>TF-IDF Few-Shot RAG:</strong> Retrieves the top-3 most similar annotated cases from <code>clinical_dataset.json</code> to ground LLM selection in real clinical patterns.</li>
-              <li><strong>Deterministic Coding &amp; ConText Rules:</strong> Negated, uncertain, family history, Type 1 diabetes, and lab-only mentions are filtered deterministically against the CMS FY 2027 catalog.</li>
-            </ul>
+          <div class="patients-grid">
+            <div id="patients-directory" class="patients-directory"></div>
+            <section id="patient-detail-panel" class="panel patient-detail-panel">
+              <div class="lab-body">
+                <p class="empty">Select a patient from the directory to view their full profile, vitals, past medical history, and Supabase admission audits.</p>
+              </div>
+            </section>
           </div>
         </section>
-      </div>
-    </div>
 
-    <div id="view-history" class="app-view" hidden>
-      <div class="shell lab-layout single">
-        <section class="panel lab-panel">
-          <div class="panel-heading">
+        <!-- VIEW 4: DATASET & MODEL LAB -->
+        <section id="view-dataset" class="app-view" hidden>
+          <div class="page-head">
             <div>
-              <h2>Saved Audit History</h2>
-              <p id="history-storage-note">Stored in browser session storage (or Supabase PostgreSQL when configured).</p>
+              <p class="eyebrow">LLM Coursework &amp; Benchmarking</p>
+              <h1>Clinical Training Dataset &amp; Model Lab</h1>
+            </div>
+          </div>
+          <div class="lab-layout">
+            <section class="panel lab-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>Clinical Training &amp; RAG Dataset</h2>
+                  <p>Annotated reference records used for TF-IDF few-shot retrieval grounding.</p>
+                </div>
+                <span class="counter" id="dataset-count">10 examples</span>
+              </div>
+              <div id="dataset-list" class="lab-body"></div>
+            </section>
+
+            <section class="panel lab-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>Model &amp; Evaluation Scorecard</h2>
+                  <p>Run live benchmark evaluations across the 6 held-out clinical cases.</p>
+                </div>
+                <div class="eval-controls">
+                  <select id="eval-engine" aria-label="Evaluation engine">
+                    <option value="baseline">Baseline</option>
+                    <option value="gemini">Gemini RAG</option>
+                  </select>
+                  <button type="button" class="button primary" id="run-eval">Run Live Benchmark</button>
+                </div>
+              </div>
+              <div class="lab-body">
+                <div id="eval-status" class="code-rationale">Click Run Live Benchmark to compute real-time metrics.</div>
+                <div class="scorecard-grid">
+                  <div class="score-tile"><span>Benchmark Pass Rate</span><strong id="eval-pass">—</strong></div>
+                  <div class="score-tile"><span>ICD-10 Code F1</span><strong id="eval-f1">—</strong></div>
+                  <div class="score-tile"><span>Citation Fidelity</span><strong id="eval-cites">—</strong></div>
+                  <div class="score-tile"><span>Key-Fact Recall</span><strong id="eval-facts">—</strong></div>
+                </div>
+                <div id="eval-cases" class="eval-cases"></div>
+                <h3 class="subhead">Why this architecture?</h3>
+                <ul class="arch-list">
+                  <li><strong>Extractive ID Grounding:</strong> LLMs only return existing span IDs (<code>S1</code>, <code>S3</code>) via strict JSON schema—eliminating fabricated clinical statements.</li>
+                  <li><strong>TF-IDF Few-Shot RAG:</strong> Retrieves the top-3 most similar annotated cases from <code>clinical_dataset.json</code> to ground LLM selection in real clinical patterns.</li>
+                  <li><strong>Deterministic Coding &amp; ConText Rules:</strong> Negated, uncertain, family history, Type 1 diabetes, and lab-only mentions are filtered deterministically against the CMS FY 2027 catalog.</li>
+                </ul>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- VIEW 5: AUDIT HISTORY -->
+        <section id="view-history" class="app-view" hidden>
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">Supabase PostgreSQL Audit Ledger</p>
+              <h1>Saved Admission Audits</h1>
             </div>
             <button type="button" class="button" id="refresh-history">Refresh</button>
           </div>
-          <div id="history-list" class="lab-body">
-            <p class="empty">No saved audits yet. Run an analysis in the Workspace and click <strong>Save</strong>.</p>
-          </div>
+          <section class="panel lab-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Persisted Clinical Analyses</h2>
+                <p id="history-storage-note">Stored in Supabase PostgreSQL (or browser fallback).</p>
+              </div>
+            </div>
+            <div id="history-list" class="lab-body">
+              <p class="empty">Loading saved audits…</p>
+            </div>
+          </section>
         </section>
-      </div>
-    </div>
-  </main>
+      </main>
 
-  <footer class="shell footer">
-    <p>MedTrace AI · Educational &amp; clinical coding prototype. Suggestions require human review.</p>
-    <a href="https://www.cms.gov/medicare/coding-billing/icd-10-codes" target="_blank" rel="noopener noreferrer">CMS ICD-10-CM reference <span aria-hidden="true">↗</span></a>
-  </footer>
+      <footer class="footer">
+        <p>MedTrace AI · Educational &amp; clinical coding prototype. Suggestions require human review.</p>
+        <a href="https://www.cms.gov/medicare/coding-billing/icd-10-codes" target="_blank" rel="noopener noreferrer">CMS ICD-10-CM reference <span aria-hidden="true">↗</span></a>
+      </footer>
+    </div>
+  </div>
 
   <template id="record-template">
     <article class="record">

@@ -1,0 +1,171 @@
+[
+  {
+    "mrn": "PT-1042",
+    "name": "Rajesh Kumar",
+    "age": 64,
+    "sex": "Male",
+    "ward": "Ward 3B · Bed 12",
+    "status": "Admitted",
+    "attending": "Dr. A. Nair (Pulmonology)",
+    "allergies": ["Penicillin"],
+    "vitals": {"bp": "146/88 mmHg", "hr": "96 bpm", "temp": "38.4 °C", "spo2": "93%"},
+    "past_history": [
+      "Essential hypertension (diagnosed 2019, on amlodipine 5 mg)",
+      "Former smoker (15 pack-years, quit 2020)"
+    ],
+    "case_id": "pneumonia",
+    "admission_summary": "Admitted with 3-day productive cough, fever, and right lower lobe opacity; treated with inpatient antibiotics and discharged home.",
+    "documents": [
+      {
+        "kind": "Physician note",
+        "title": "Admission note",
+        "date": "2026-11-06",
+        "text": "Presented with three days of cough, fever, and shortness of breath.\nChest X-ray showed a right lower lobe opacity.\nAssessment: Pneumonia, unspecified organism.\nPlan: Antibiotics were started in the hospital."
+      },
+      {
+        "kind": "Lab report",
+        "title": "Blood tests",
+        "date": "2026-11-07",
+        "text": "Specimen: Peripheral blood.\nWhite blood cell count: 12.8 × 10^9/L (flagged high).\nCreatinine: 0.9 mg/dL.\nBlood culture: No growth at the time of reporting."
+      },
+      {
+        "kind": "Discharge summary",
+        "title": "Hospital discharge",
+        "date": "2026-11-09",
+        "text": "Hospital course: Cough and breathing improved during the admission.\nDischarge diagnoses:\n- Pneumonia, unspecified organism.\n- Essential hypertension.\nDisposition: Discharged home. Primary care follow-up was arranged."
+      }
+    ]
+  },
+  {
+    "mrn": "PT-1087",
+    "name": "Priya Sharma",
+    "age": 52,
+    "sex": "Female",
+    "ward": "Outpatient Clinic · Room 4",
+    "status": "Outpatient Follow-up",
+    "attending": "Dr. R. Menon (Internal Medicine)",
+    "allergies": ["NKDA"],
+    "vitals": {"bp": "134/82 mmHg", "hr": "76 bpm", "temp": "36.8 °C", "spo2": "99%"},
+    "past_history": [
+      "Type 2 diabetes mellitus (since 2021, on metformin)",
+      "Hyperlipidemia (on atorvastatin 20 mg)",
+      "Family history: Mother had iron deficiency anemia"
+    ],
+    "case_id": "follow-up",
+    "admission_summary": "Routine metabolic follow-up with home BP review and HbA1c 6.8%; chronic comorbidities confirmed.",
+    "documents": [
+      {
+        "kind": "Physician note",
+        "title": "Primary care progress note",
+        "date": "",
+        "text": "2026-11-17\nFollow-up: A home blood pressure log was reviewed.\nAssessment:\n1. Type 2 diabetes mellitus without complications.\n2. Essential hypertension.\nPlan: A follow-up visit was scheduled.\n\n2026-11-03\nReason for visit: Presented for review of existing metabolic conditions.\nFamily history: Mother had iron deficiency anemia.\nAssessment:\n- Type 2 diabetes mellitus without complications.\n- Essential hypertension.\n- Hyperlipidemia, unspecified."
+      },
+      {
+        "kind": "Lab report",
+        "title": "Metabolic monitoring",
+        "date": "",
+        "text": "Collection date: 2026-11-11\nHemoglobin A1c: 6.8%.\nCreatinine: 0.8 mg/dL."
+      }
+    ]
+  },
+  {
+    "mrn": "PT-1104",
+    "name": "Arjun Patel",
+    "age": 71,
+    "sex": "Male",
+    "ward": "Step-Down Unit · Bed 04",
+    "status": "Critical Watch",
+    "attending": "Dr. S. Iyer (Nephrology)",
+    "allergies": ["Sulfa drugs"],
+    "vitals": {"bp": "108/68 mmHg", "hr": "102 bpm", "temp": "37.1 °C", "spo2": "97%"},
+    "past_history": [
+      "Benign prostatic hyperplasia (2022)",
+      "Recurrent dehydration episodes"
+    ],
+    "case_id": "kidney",
+    "admission_summary": "Admitted for poor oral intake, dizziness, and elevated creatinine (1.7 mg/dL); AKI managed with IV hydration, UTI ruled out.",
+    "documents": [
+      {
+        "kind": "Physician note",
+        "title": "Evaluation note",
+        "date": "2026-11-12",
+        "text": "Presented with poor oral intake and dizziness.\nAssessment: Acute kidney injury.\nDifferential diagnosis: Possible urinary tract infection.\nPlan: Repeat laboratory testing was ordered."
+      },
+      {
+        "kind": "Lab report",
+        "title": "Repeat chemistry and culture",
+        "date": "2026-11-13",
+        "text": "Creatinine: 1.7 mg/dL (flagged high).\nUrine culture: No growth."
+      },
+      {
+        "kind": "Discharge summary",
+        "title": "Observation discharge",
+        "date": "2026-11-14",
+        "text": "Hospital course: Creatinine improved during observation.\nUrinary tract infection was ruled out.\nFinal diagnoses: Acute kidney injury.\nDisposition: Discharged home with outpatient follow-up arranged."
+      }
+    ]
+  },
+  {
+    "mrn": "PT-1129",
+    "name": "Meera Krishnan",
+    "age": 38,
+    "sex": "Female",
+    "ward": "ED Observation · Bed 07",
+    "status": "Stabilized",
+    "attending": "Dr. K. Rao (Emergency Medicine)",
+    "allergies": ["Aspirin"],
+    "vitals": {"bp": "122/78 mmHg", "hr": "98 bpm", "temp": "36.9 °C", "spo2": "95%"},
+    "past_history": [
+      "Childhood intermittent asthma",
+      "Generalized anxiety disorder (managed with CBT)"
+    ],
+    "case_id": "asthma-exacerbation",
+    "admission_summary": "Presented to ED with wheezing and chest tightness; responded to nebulized albuterol and discharged with inhaler.",
+    "documents": [
+      {
+        "kind": "Physician note",
+        "title": "Emergency note",
+        "date": "2026-11-20",
+        "text": "Presented with wheezing, chest tightness, and shortness of breath.\nAssessment:\n1. Asthma, unspecified.\n2. Generalized anxiety disorder.\nPlan: Nebulized albuterol administered."
+      },
+      {
+        "kind": "Discharge summary",
+        "title": "Observation discharge",
+        "date": "2026-11-21",
+        "text": "Hospital course: Wheezing resolved with bronchodilator therapy.\nDischarge diagnoses:\n- Asthma, unspecified.\n- Generalized anxiety disorder.\nDisposition: Discharged home with inhaler prescription."
+      }
+    ]
+  },
+  {
+    "mrn": "PT-1156",
+    "name": "Vikram Desai",
+    "age": 68,
+    "sex": "Male",
+    "ward": "Cardiac Care Unit · Bed 02",
+    "status": "Monitored",
+    "attending": "Dr. V. Kulkarni (Cardiology)",
+    "allergies": ["NKDA"],
+    "vitals": {"bp": "152/90 mmHg", "hr": "118 bpm (irreg)", "temp": "36.7 °C", "spo2": "94%"},
+    "past_history": [
+      "Essential hypertension (since 2016)",
+      "Coronary artery disease (stent 2023)",
+      "Paroxysmal atrial fibrillation"
+    ],
+    "case_id": "cardio-consult",
+    "admission_summary": "Inpatient cardiology admission for rapid palpitations and bilateral leg swelling; rate control and diuresis achieved.",
+    "documents": [
+      {
+        "kind": "Physician note",
+        "title": "Cardiology consult",
+        "date": "2026-11-15",
+        "text": "Presented with rapid palpitations and bilateral leg swelling.\nAssessment:\n- Atrial fibrillation.\n- Congestive heart failure.\nPlan: Rate control and diuresis initiated."
+      },
+      {
+        "kind": "Discharge summary",
+        "title": "Discharge summary",
+        "date": "2026-11-17",
+        "text": "Hospital course: Heart rhythm controlled and fluid overload improved.\nDischarge diagnoses:\n- Atrial fibrillation.\n- Heart failure, unspecified.\n- Essential hypertension.\nDisposition: Discharged home with outpatient cardiology follow-up."
+      }
+    ]
+  }
+]

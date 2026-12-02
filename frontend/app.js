@@ -174,6 +174,19 @@ function addRecord(record = {}, expanded = false) {
 }
 
 function loadCase(id) {
+  if (id && id.startsWith("patient:")) {
+    const mrn = id.slice(8);
+    const patient = (config.patients || []).find((p) => p.mrn === mrn);
+    if (patient) {
+      updatePatientBanner(patient);
+      recordList.replaceChildren();
+      patient.documents.forEach((record) => addRecord(record));
+      $("#case-description").textContent = patient.admission_summary;
+      markChanged(false);
+      return;
+    }
+  }
+  updatePatientBanner(null);
   const sample = config.cases.find((candidate) => candidate.id === id);
   recordList.replaceChildren();
   if (sample) {
@@ -593,20 +606,227 @@ copyButton.addEventListener("click", async () => {
 });
 
 let evalRanOnce = false;
+let cachedHistory = [];
+let activePatient = null;
 
 function switchView(viewName) {
-  for (const pill of document.querySelectorAll(".nav-pill")) {
+  for (const pill of document.querySelectorAll(".nav-item")) {
     pill.classList.toggle("active", pill.dataset.view === viewName);
   }
   for (const view of document.querySelectorAll(".app-view")) {
     view.hidden = view.id !== `view-${viewName}`;
   }
+  $("#sidebar").classList.remove("open");
+  $("#menu-toggle").setAttribute("aria-expanded", "false");
   if (viewName === "history") void loadHistory();
+  if (viewName === "dashboard") renderDashboard();
+  if (viewName === "patients") renderPatientsDirectory($("#patient-search").value);
   if (viewName === "dataset" && !evalRanOnce) {
     evalRanOnce = true;
     void runLiveBenchmark();
   }
 }
+
+$("#menu-toggle").addEventListener("click", () => {
+  const open = $("#sidebar").classList.toggle("open");
+  $("#menu-toggle").setAttribute("aria-expanded", String(open));
+});
+
+$("#dash-new-admission").addEventListener("click", () => switchView("workspace"));
+$("#dash-view-patients").addEventListener("click", () => switchView("patients"));
+
+function updatePatientBanner(patient) {
+  activePatient = patient || null;
+  if (!patient) {
+    $("#banner-avatar").textContent = "PT";
+    $("#banner-name").textContent = "Walk-in / Custom Patient";
+    $("#banner-mrn").textContent = "Custom Case";
+    $("#banner-status").textContent = "Manual Entry";
+    $("#banner-meta").textContent = "Enter dates manually or paste notes below, then click Run analysis.";
+    $("#banner-vitals").replaceChildren();
+    return;
+  }
+  const initials = patient.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  $("#banner-avatar").textContent = initials;
+  $("#banner-name").textContent = `${patient.name} (${patient.age}${patient.sex[0]})`;
+  $("#banner-mrn").textContent = patient.mrn;
+  $("#banner-status").textContent = `${patient.ward} · ${patient.status}`;
+  $("#banner-meta").textContent = `Attending: ${patient.attending} · Allergies: ${patient.allergies.join(", ")}`;
+  $("#banner-vitals").replaceChildren(
+    ...Object.entries(patient.vitals || {}).map(([k, v]) => element("span", "vital-pill", `${k.toUpperCase()}: ${v}`)),
+  );
+}
+
+function loadPatientIntoWorkspace(patient) {
+  updatePatientBanner(patient);
+  caseSelect.value = `patient:${patient.mrn}`;
+  recordList.replaceChildren();
+  patient.documents.forEach((rec) => addRecord(rec));
+  $("#case-description").textContent = patient.admission_summary;
+  markChanged(false);
+  switchView("workspace");
+}
+
+function renderDashboard() {
+  const patients = config?.patients || [];
+  const audits = cachedHistory || [];
+  $("#dash-patients-count").textContent = patients.length;
+  $("#dash-audits-count").textContent = audits.length;
+
+  let totalAlerts = 0;
+  let totalConfirmed = 0;
+  let totalSuppressed = 0;
+  const codeCounts = {};
+  const codeDesc = {};
+
+  for (const audit of audits) {
+    totalAlerts += (audit.alerts || []).length;
+    const codes = audit.codes || [];
+    totalConfirmed += codes.length;
+    totalSuppressed += (audit.result?.suppressed || []).length;
+    for (const c of codes) {
+      codeCounts[c.code] = (codeCounts[c.code] || 0) + 1;
+      codeDesc[c.code] = c.description;
+    }
+  }
+  $("#dash-alerts-count").textContent = totalAlerts;
+
+  const sortedCodes = Object.entries(codeCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const maxCount = sortedCodes.length ? sortedCodes[0][1] : 1;
+  const chartEl = $("#chart-codes");
+  if (sortedCodes.length) {
+    chartEl.replaceChildren(...sortedCodes.map(([code, count]) => {
+      const row = element("div", "bar-row");
+      const label = element("span", "bar-label", `${code} · ${codeDesc[code] || ""}`);
+      label.title = `${code}: ${codeDesc[code] || ""}`;
+      const track = element("div", "bar-track");
+      const fill = element("div", "bar-fill");
+      fill.style.width = `${Math.max(12, Math.round((count / maxCount) * 100))}%`;
+      track.append(fill);
+      row.append(label, track, element("span", "bar-count", String(count)));
+      return row;
+    }));
+  } else {
+    chartEl.replaceChildren(element("p", "empty", "Run and save analyses to populate diagnosis analytics."));
+  }
+
+  const donutEl = $("#chart-donut");
+  const totalMentions = totalConfirmed + totalSuppressed || 1;
+  const confPct = Math.round((totalConfirmed / totalMentions) * 100);
+  const circ = 2 * Math.PI * 52;
+  const confDash = (confPct / 100) * circ;
+  donutEl.innerHTML = `
+    <svg class="donut-svg" viewBox="0 0 140 140" role="img" aria-label="Audit grounding donut chart">
+      <circle cx="70" cy="70" r="52" fill="none" stroke="#e8eff2" stroke-width="16"></circle>
+      <circle cx="70" cy="70" r="52" fill="none" stroke="#006a63" stroke-width="16"
+        stroke-dasharray="${confDash.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 70 70)"></circle>
+      <text x="70" y="68" text-anchor="middle" font-size="22" font-weight="800" fill="#152936">100%</text>
+      <text x="70" y="86" text-anchor="middle" font-size="11" font-weight="600" fill="#536875">Cited</text>
+    </svg>
+    <div class="donut-legend">
+      <div class="legend-row"><span class="legend-swatch primary"></span><span>Confirmed ICD-10 Codes: <strong>${totalConfirmed}</strong></span></div>
+      <div class="legend-row"><span class="legend-swatch amber"></span><span>Suppressed / Ruled-Out: <strong>${totalSuppressed}</strong></span></div>
+      <div class="legend-row"><span class="legend-swatch slate"></span><span>Clinical Alerts Flagged: <strong>${totalAlerts}</strong></span></div>
+    </div>`;
+
+  const censusEl = $("#dash-census-list");
+  censusEl.replaceChildren(...patients.map((p) => {
+    const row = element("div", "census-row");
+    const left = element("div");
+    const title = element("div", "census-title");
+    title.append(
+      element("span", "code-chip", p.mrn),
+      element("strong", "", `${p.name} (${p.age}${p.sex[0]})`),
+      element("span", "sim-badge", p.status),
+    );
+    const meta = element("p", "code-rationale", `${p.ward} · ${p.attending} · BP ${p.vitals.bp} · ${p.admission_summary}`);
+    left.append(title, meta);
+    const openBtn = element("button", "button", "Open Chart →");
+    openBtn.type = "button";
+    openBtn.addEventListener("click", () => loadPatientIntoWorkspace(p));
+    row.append(left, openBtn);
+    return row;
+  }));
+}
+
+let selectedMrn = null;
+
+function renderPatientDetail(patient) {
+  selectedMrn = patient.mrn;
+  const panel = $("#patient-detail-panel");
+  const wrap = element("div", "lab-body");
+
+  const header = element("div", "patient-banner-top");
+  header.append(
+    element("span", "code-chip", patient.mrn),
+    element("h2", "", `${patient.name} · ${patient.age}${patient.sex[0]}`),
+    element("span", "sim-badge", patient.status),
+  );
+  const sub = element("p", "code-rationale", `${patient.ward} · Attending: ${patient.attending} · Allergies: ${patient.allergies.join(", ")}`);
+
+  const vitalsRow = element("div", "patient-banner-vitals");
+  for (const [k, v] of Object.entries(patient.vitals || {})) {
+    vitalsRow.append(element("span", "vital-pill", `${k.toUpperCase()}: ${v}`));
+  }
+
+  const hxSec = element("div", "detail-section");
+  hxSec.append(element("h3", "", "Past Medical & Family History"));
+  const hxList = element("ul", "detail-list");
+  for (const item of patient.past_history || []) hxList.append(element("li", "", item));
+  hxSec.append(hxList);
+
+  const matchingAudits = (cachedHistory || []).filter((a) => (a.case_title || "").includes(patient.mrn));
+  const auditSec = element("div", "detail-section");
+  auditSec.append(element("h3", "", `Supabase Admission Audits (${matchingAudits.length})`));
+  if (matchingAudits.length) {
+    const aList = element("div", "suppressed-list");
+    for (const a of matchingAudits) {
+      const card = element("div", "suppressed-item");
+      const codes = (a.codes || []).map((c) => c.code).join(", ") || "none";
+      card.append(
+        element("strong", "", `${new Date(a.created_at).toLocaleString()} · Engine: ${a.engine}`),
+        element("p", "code-rationale", `Events: ${a.event_count} · Confirmed Codes: ${codes} · Alerts: ${(a.alerts || []).length}`),
+      );
+      aList.append(card);
+    }
+    auditSec.append(aList);
+  } else {
+    auditSec.append(element("p", "code-rationale", "No saved audits for this patient yet."));
+  }
+
+  const actionBtn = element("button", "button primary", "Open in Admission Workspace →");
+  actionBtn.type = "button";
+  actionBtn.addEventListener("click", () => loadPatientIntoWorkspace(patient));
+
+  wrap.replaceChildren(header, sub, vitalsRow, hxSec, auditSec, actionBtn);
+  panel.replaceChildren(wrap);
+}
+
+function renderPatientsDirectory(filterText = "") {
+  const dir = $("#patients-directory");
+  const patients = config?.patients || [];
+  const q = filterText.trim().toLowerCase();
+  const filtered = patients.filter((p) => !q || `${p.mrn} ${p.name} ${p.ward} ${p.status}`.toLowerCase().includes(q));
+  $("#patients-badge").textContent = patients.length;
+
+  dir.replaceChildren(...filtered.map((p) => {
+    const card = element("button", "patient-card");
+    card.type = "button";
+    if (selectedMrn === p.mrn) card.classList.add("active");
+    const top = element("div", "patient-banner-top");
+    top.append(element("span", "code-chip", p.mrn), element("strong", "", p.name), element("span", "sim-badge", p.status));
+    const meta = element("p", "code-rationale", `${p.age}${p.sex[0]} · ${p.ward} · ${p.attending}`);
+    card.append(top, meta);
+    card.addEventListener("click", () => {
+      renderPatientDetail(p);
+      renderPatientsDirectory($("#patient-search").value);
+    });
+    return card;
+  }));
+  if (filtered.length && !selectedMrn) renderPatientDetail(filtered[0]);
+}
+
+$("#patient-search").addEventListener("input", (e) => renderPatientsDirectory(e.target.value));
 
 async function runLiveBenchmark() {
   const btn = $("#run-eval");
@@ -653,7 +873,7 @@ async function runLiveBenchmark() {
 
 $("#run-eval").addEventListener("click", () => { void runLiveBenchmark(); });
 
-for (const pill of document.querySelectorAll(".nav-pill")) {
+for (const pill of document.querySelectorAll(".nav-item")) {
   pill.addEventListener("click", () => switchView(pill.dataset.view));
 }
 
@@ -712,6 +932,7 @@ async function loadHistory() {
       // Fallback to localStorage
     }
   }
+  cachedHistory = items;
   updateHistoryBadge(items.length);
   if (!items.length) {
     list.replaceChildren(element("p", "empty", "No saved audits yet. Run an analysis in the Workspace and click Save."));
@@ -780,13 +1001,19 @@ async function start() {
     const response = await fetch("/api/config");
     if (!response.ok) throw new Error();
     config = await response.json();
-    for (const sample of config.cases) caseSelect.add(new Option(sample.name, sample.id));
-    caseSelect.add(new Option("Start a blank case", ""));
-    caseSelect.value = config.cases[0].id;
+    $("#sidebar-db-status").textContent = config.supabase_enabled ? "Supabase Connected" : "Browser Local Mode";
+    for (const p of config.patients || []) {
+      caseSelect.add(new Option(`${p.mrn} · ${p.name} (${p.ward})`, `patient:${p.mrn}`));
+    }
+    for (const sample of config.cases) caseSelect.add(new Option(`Sample: ${sample.name}`, sample.id));
+    caseSelect.add(new Option("Walk-in / Blank Admission", ""));
+    caseSelect.value = config.patients?.length ? `patient:${config.patients[0].mrn}` : config.cases[0].id;
     setBusy(false);
     loadCase(caseSelect.value);
     renderDatasetLab();
-    updateHistoryBadge(getLocalHistory().length);
+    await loadHistory();
+    renderDashboard();
+    renderPatientsDirectory();
   } catch {
     setStatus("The classroom examples could not load. Restart the app and refresh this page.", "notice");
   }
