@@ -23,11 +23,17 @@
         <button type="button" class="nav-item active" data-view="dashboard">
           <span class="nav-dot" aria-hidden="true"></span>Dashboard
         </button>
+        <button type="button" class="nav-item" data-view="patients">
+          <span class="nav-dot" aria-hidden="true"></span>Patients &amp; History <span id="patients-badge" class="nav-badge">6</span>
+        </button>
+        <button type="button" class="nav-item" data-view="wards">
+          <span class="nav-dot" aria-hidden="true"></span>Wards &amp; Beds <span id="wards-badge" class="nav-badge">6</span>
+        </button>
+        <button type="button" class="nav-item" data-view="labs">
+          <span class="nav-dot" aria-hidden="true"></span>Labs &amp; Diagnostics
+        </button>
         <button type="button" class="nav-item" data-view="workspace">
           <span class="nav-dot" aria-hidden="true"></span>Admission Workspace
-        </button>
-        <button type="button" class="nav-item" data-view="patients">
-          <span class="nav-dot" aria-hidden="true"></span>Patients &amp; History <span id="patients-badge" class="nav-badge">5</span>
         </button>
         <button type="button" class="nav-item" data-view="dataset">
           <span class="nav-dot" aria-hidden="true"></span>Dataset &amp; Model Lab
@@ -221,23 +227,51 @@
           </div>
         </section>
 
-        <!-- VIEW 3: PATIENTS & PAST HISTORY -->
+        <!-- VIEW 3: PATIENTS & PAST HISTORY DIRECTORY -->
         <section id="view-patients" class="app-view" hidden>
           <div class="page-head">
             <div>
               <p class="eyebrow">Electronic Health Record Directory</p>
               <h1>Patients &amp; Past Medical History</h1>
             </div>
-            <input type="search" id="patient-search" class="patient-search" placeholder="Search patient by name, MRN, or ward…">
+            <input type="search" id="patient-search" class="patient-search" placeholder="Search patient by name, MRN, ward, or family history…">
           </div>
-          <div class="patients-grid">
-            <div id="patients-directory" class="patients-directory"></div>
-            <section id="patient-detail-panel" class="panel patient-detail-panel">
-              <div class="lab-body">
-                <p class="empty">Select a patient from the directory to view their full profile, vitals, past medical history, and Supabase admission audits.</p>
-              </div>
-            </section>
+          <div id="patients-directory" class="patients-cards-grid"></div>
+        </section>
+
+        <!-- VIEW 3B: DEDICATED SEPARATE PATIENT HISTORY PAGE -->
+        <section id="view-patient-page" class="app-view" hidden>
+          <div class="page-head">
+            <div>
+              <button type="button" class="link-button" id="back-to-patients">← Back to All Patients</button>
+              <h1 id="pp-title">Patient Chart</h1>
+              <p id="pp-subtitle" class="code-rationale"></p>
+            </div>
+            <button type="button" class="button primary" id="pp-open-workspace">Open in Admission Workspace →</button>
           </div>
+          <div id="pp-content" class="pp-layout"></div>
+        </section>
+
+        <!-- VIEW 3C: WARDS & BED MANAGEMENT -->
+        <section id="view-wards" class="app-view" hidden>
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">Hospital Operations &amp; Capacity</p>
+              <h1>Wards &amp; Bed Management</h1>
+            </div>
+          </div>
+          <div id="wards-grid" class="wards-grid"></div>
+        </section>
+
+        <!-- VIEW 3D: LABS & DIAGNOSTICS CENTER -->
+        <section id="view-labs" class="app-view" hidden>
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">Pathology &amp; Clinical Chemistry</p>
+              <h1>Hospital Labs &amp; Critical Results</h1>
+            </div>
+          </div>
+          <div id="labs-board" class="lab-body"></div>
         </section>
 
         <!-- VIEW 4: DATASET & MODEL LAB -->

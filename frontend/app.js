@@ -611,16 +611,21 @@ let activePatient = null;
 
 function switchView(viewName) {
   for (const pill of document.querySelectorAll(".nav-item")) {
-    pill.classList.toggle("active", pill.dataset.view === viewName);
+    pill.classList.toggle("active", pill.dataset.view === viewName || (viewName === "patient-page" && pill.dataset.view === "patients"));
   }
   for (const view of document.querySelectorAll(".app-view")) {
     view.hidden = view.id !== `view-${viewName}`;
   }
   $("#sidebar").classList.remove("open");
   $("#menu-toggle").setAttribute("aria-expanded", "false");
+  if (viewName !== "patient-page" && window.location.hash.startsWith("#/patient/")) {
+    history.replaceState(null, "", window.location.pathname);
+  }
   if (viewName === "history") void loadHistory();
   if (viewName === "dashboard") renderDashboard();
   if (viewName === "patients") renderPatientsDirectory($("#patient-search").value);
+  if (viewName === "wards") renderWardsPage();
+  if (viewName === "labs") renderLabsBoard();
   if (viewName === "dataset" && !evalRanOnce) {
     evalRanOnce = true;
     void runLiveBenchmark();
@@ -741,89 +746,237 @@ function renderDashboard() {
     );
     const meta = element("p", "code-rationale", `${p.ward} · ${p.attending} · BP ${p.vitals.bp} · ${p.admission_summary}`);
     left.append(title, meta);
-    const openBtn = element("button", "button", "Open Chart →");
+    const rowActions = element("div", "row-actions");
+    const pageBtn = element("button", "button", "Full History →");
+    pageBtn.type = "button";
+    pageBtn.addEventListener("click", () => openPatientPage(p.mrn));
+    const openBtn = element("button", "button primary", "Analyze");
     openBtn.type = "button";
     openBtn.addEventListener("click", () => loadPatientIntoWorkspace(p));
-    row.append(left, openBtn);
+    rowActions.append(pageBtn, openBtn);
+    row.append(left, rowActions);
     return row;
   }));
 }
 
-let selectedMrn = null;
+function openPatientPage(mrn) {
+  const patient = (config?.patients || []).find((p) => p.mrn === mrn);
+  if (!patient) return;
+  selectedMrn = mrn;
+  window.location.hash = `#/patient/${mrn}`;
+  $("#pp-title").textContent = `${patient.name} · ${patient.mrn}`;
+  $("#pp-subtitle").textContent = `${patient.age} yrs · ${patient.sex} · Blood Group ${patient.blood_group} · ${patient.ward} · Attending: ${patient.attending}`;
+  $("#pp-open-workspace").onclick = () => loadPatientIntoWorkspace(patient);
 
-function renderPatientDetail(patient) {
-  selectedMrn = patient.mrn;
-  const panel = $("#patient-detail-panel");
-  const wrap = element("div", "lab-body");
-
-  const header = element("div", "patient-banner-top");
-  header.append(
-    element("span", "code-chip", patient.mrn),
-    element("h2", "", `${patient.name} · ${patient.age}${patient.sex[0]}`),
-    element("span", "sim-badge", patient.status),
-  );
-  const sub = element("p", "code-rationale", `${patient.ward} · Attending: ${patient.attending} · Allergies: ${patient.allergies.join(", ")}`);
-
+  const content = $("#pp-content");
+  const topBanner = element("div", "pp-card");
+  const topMeta = element("p", "code-rationale", `DOB: ${patient.dob} · Phone: ${patient.phone} · Emergency: ${patient.emergency_contact} · Insurance: ${patient.insurance} · Allergies: ${patient.allergies.join(", ")}`);
   const vitalsRow = element("div", "patient-banner-vitals");
   for (const [k, v] of Object.entries(patient.vitals || {})) {
     vitalsRow.append(element("span", "vital-pill", `${k.toUpperCase()}: ${v}`));
   }
+  topBanner.append(element("h3", "", "Demographics, Insurance & Current Vitals"), topMeta, vitalsRow);
 
-  const hxSec = element("div", "detail-section");
-  hxSec.append(element("h3", "", "Past Medical & Family History"));
+  const twoCol1 = element("div", "pp-two-col");
+
+  // Family History & Disease Identification
+  const famCard = element("div", "pp-card");
+  famCard.append(element("h3", "", "Family History & Hereditary Disease Identification"));
+  const famTable = element("table", "data-table");
+  famTable.innerHTML = "<thead><tr><th>Relation</th><th>Condition</th><th>Onset</th><th>Disease Risk Implication</th></tr></thead>";
+  const famBody = element("tbody");
+  for (const f of patient.family_history || []) {
+    const tr = element("tr");
+    tr.append(
+      element("td", "", f.relation),
+      element("td", "", f.condition),
+      element("td", "", `${f.onset_age} yrs`),
+      element("td", "", f.risk_implication),
+    );
+    famBody.append(tr);
+  }
+  famTable.append(famBody);
+  famCard.append(famTable);
+
+  // Past Medical History & Medications
+  const medCard = element("div", "pp-card");
+  medCard.append(element("h3", "", "Past Medical History & Active Medications"));
   const hxList = element("ul", "detail-list");
-  for (const item of patient.past_history || []) hxList.append(element("li", "", item));
-  hxSec.append(hxList);
+  for (const h of patient.past_history || []) hxList.append(element("li", "", h));
+  const medTable = element("table", "data-table");
+  medTable.innerHTML = "<thead><tr><th>Medication</th><th>Dose</th><th>Frequency</th></tr></thead>";
+  const medBody = element("tbody");
+  for (const m of patient.medications || []) {
+    const tr = element("tr");
+    tr.append(element("td", "", m.name), element("td", "", m.dose), element("td", "", m.freq));
+    medBody.append(tr);
+  }
+  medTable.append(medBody);
+  medCard.append(hxList, medTable);
+  twoCol1.append(famCard, medCard);
 
+  const twoCol2 = element("div", "pp-two-col");
+
+  // Lab Trend History
+  const labCard = element("div", "pp-card");
+  labCard.append(element("h3", "", "Laboratory & Diagnostic Trend History"));
+  const labTable = element("table", "data-table");
+  labTable.innerHTML = "<thead><tr><th>Date</th><th>Test</th><th>Value</th><th>Flag</th></tr></thead>";
+  const labBody = element("tbody");
+  for (const l of patient.lab_history || []) {
+    const tr = element("tr");
+    const flagTd = element("td");
+    flagTd.append(element("span", `flag-${l.flag}`, l.flag.toUpperCase()));
+    tr.append(element("td", "", l.date), element("td", "", l.test), element("td", "", l.value), flagTd);
+    labBody.append(tr);
+  }
+  labTable.append(labBody);
+  labCard.append(labTable);
+
+  // Past Admissions & Supabase Audits
+  const auditCard = element("div", "pp-card");
   const matchingAudits = (cachedHistory || []).filter((a) => (a.case_title || "").includes(patient.mrn));
-  const auditSec = element("div", "detail-section");
-  auditSec.append(element("h3", "", `Supabase Admission Audits (${matchingAudits.length})`));
+  auditCard.append(element("h3", "", `Hospital Admission History & Supabase Audits (${matchingAudits.length})`));
   if (matchingAudits.length) {
     const aList = element("div", "suppressed-list");
     for (const a of matchingAudits) {
-      const card = element("div", "suppressed-item");
+      const item = element("div", "suppressed-item");
       const codes = (a.codes || []).map((c) => c.code).join(", ") || "none";
-      card.append(
-        element("strong", "", `${new Date(a.created_at).toLocaleString()} · Engine: ${a.engine}`),
-        element("p", "code-rationale", `Events: ${a.event_count} · Confirmed Codes: ${codes} · Alerts: ${(a.alerts || []).length}`),
-      );
-      aList.append(card);
+      const rowHead = element("div", "census-title");
+      rowHead.append(element("strong", "", a.case_title), element("span", "sim-badge", a.engine));
+      const rowMeta = element("p", "code-rationale", `${new Date(a.created_at).toLocaleString()} · Events: ${a.event_count} · Codes: ${codes} · Alerts: ${(a.alerts || []).length}`);
+      const viewBtn = element("button", "link-button", "Load Audit in Workspace →");
+      viewBtn.type = "button";
+      viewBtn.addEventListener("click", () => {
+        if (a.result) {
+          updatePatientBanner(patient);
+          renderResults(a.result, a.records || patient.documents);
+          switchView("workspace");
+        }
+      });
+      item.append(rowHead, rowMeta, viewBtn);
+      aList.append(item);
     }
-    auditSec.append(aList);
+    auditCard.append(aList);
   } else {
-    auditSec.append(element("p", "code-rationale", "No saved audits for this patient yet."));
+    auditCard.append(element("p", "code-rationale", "No saved audits in Supabase yet."));
   }
+  twoCol2.append(labCard, auditCard);
 
-  const actionBtn = element("button", "button primary", "Open in Admission Workspace →");
-  actionBtn.type = "button";
-  actionBtn.addEventListener("click", () => loadPatientIntoWorkspace(patient));
-
-  wrap.replaceChildren(header, sub, vitalsRow, hxSec, auditSec, actionBtn);
-  panel.replaceChildren(wrap);
+  content.replaceChildren(topBanner, twoCol1, twoCol2);
+  switchView("patient-page");
 }
+
+$("#back-to-patients").addEventListener("click", () => switchView("patients"));
 
 function renderPatientsDirectory(filterText = "") {
   const dir = $("#patients-directory");
   const patients = config?.patients || [];
   const q = filterText.trim().toLowerCase();
-  const filtered = patients.filter((p) => !q || `${p.mrn} ${p.name} ${p.ward} ${p.status}`.toLowerCase().includes(q));
+  const filtered = patients.filter((p) => {
+    const famStr = (p.family_history || []).map((f) => `${f.relation} ${f.condition}`).join(" ");
+    return !q || `${p.mrn} ${p.name} ${p.ward} ${p.status} ${famStr}`.toLowerCase().includes(q);
+  });
   $("#patients-badge").textContent = patients.length;
 
   dir.replaceChildren(...filtered.map((p) => {
-    const card = element("button", "patient-card");
-    card.type = "button";
-    if (selectedMrn === p.mrn) card.classList.add("active");
+    const card = element("div", "patient-dir-card");
     const top = element("div", "patient-banner-top");
-    top.append(element("span", "code-chip", p.mrn), element("strong", "", p.name), element("span", "sim-badge", p.status));
-    const meta = element("p", "code-rationale", `${p.age}${p.sex[0]} · ${p.ward} · ${p.attending}`);
-    card.append(top, meta);
-    card.addEventListener("click", () => {
-      renderPatientDetail(p);
-      renderPatientsDirectory($("#patient-search").value);
-    });
+    top.append(element("span", "code-chip", p.mrn), element("strong", "", `${p.name} (${p.age}${p.sex[0]})`), element("span", "sim-badge", p.status));
+    const meta = element("p", "code-rationale", `${p.ward} · ${p.attending} · Blood ${p.blood_group}`);
+    const famPreview = (p.family_history || []).map((f) => `${f.relation}: ${f.condition}`).join(" | ");
+    const famEl = element("p", "code-rationale", `Family Hx: ${famPreview}`);
+    const actions = element("div", "row-actions");
+    const pageBtn = element("button", "button primary", "View Full History Page →");
+    pageBtn.type = "button";
+    pageBtn.addEventListener("click", () => openPatientPage(p.mrn));
+    const wsBtn = element("button", "button", "Workspace");
+    wsBtn.type = "button";
+    wsBtn.addEventListener("click", () => loadPatientIntoWorkspace(p));
+    actions.append(pageBtn, wsBtn);
+    card.append(top, meta, famEl, actions);
     return card;
   }));
-  if (filtered.length && !selectedMrn) renderPatientDetail(filtered[0]);
+}
+
+function renderWardsPage() {
+  const grid = $("#wards-grid");
+  const wards = config?.wards || [];
+  const patients = config?.patients || [];
+  $("#wards-badge").textContent = wards.length;
+
+  grid.replaceChildren(...wards.map((w) => {
+    const occupants = patients.filter((p) => p.ward_id === w.id);
+    const pct = Math.min(100, Math.round((occupants.length / w.total_beds) * 100));
+    const card = element("div", "ward-card");
+    const head = element("div", "ward-head");
+    const titleBox = element("div");
+    titleBox.append(element("strong", "", w.name), element("p", "code-rationale", `${w.floor} · Lead: ${w.lead}`));
+    head.append(titleBox, element("span", "ward-occ", `${occupants.length}/${w.total_beds} beds`));
+
+    const track = element("div", "bar-track");
+    const fill = element("div", "bar-fill");
+    fill.style.width = `${Math.max(10, pct)}%`;
+    track.append(fill);
+
+    const occList = element("div", "suppressed-list");
+    for (const p of occupants) {
+      const row = element("div", "suppressed-item");
+      row.append(
+        element("strong", "", `${p.bed} · ${p.name} (${p.mrn})`),
+        element("p", "code-rationale", `${p.status} · BP ${p.vitals.bp} · SpO2 ${p.vitals.spo2}`),
+      );
+      const btn = element("button", "link-button", "Open Patient Page →");
+      btn.type = "button";
+      btn.addEventListener("click", () => openPatientPage(p.mrn));
+      row.append(btn);
+      occList.append(row);
+    }
+    card.append(head, track, occList);
+    return card;
+  }));
+}
+
+function renderLabsBoard() {
+  const board = $("#labs-board");
+  const patients = config?.patients || [];
+  const rows = [];
+  for (const p of patients) {
+    for (const l of p.lab_history || []) {
+      rows.push({ patient: p, ...l });
+    }
+  }
+  rows.sort((a, b) => (a.flag === "normal") - (b.flag === "normal"));
+
+  const card = element("section", "panel");
+  const wrap = element("div", "lab-body");
+  const table = element("table", "data-table");
+  table.innerHTML = "<thead><tr><th>Patient</th><th>Ward</th><th>Date</th><th>Test</th><th>Result</th><th>Status</th><th>Action</th></tr></thead>";
+  const tbody = element("tbody");
+  for (const r of rows) {
+    const tr = element("tr");
+    const flagTd = element("td");
+    flagTd.append(element("span", `flag-${r.flag}`, r.flag.toUpperCase()));
+    const actTd = element("td");
+    const btn = element("button", "link-button", "Patient Chart →");
+    btn.type = "button";
+    btn.addEventListener("click", () => openPatientPage(r.patient.mrn));
+    actTd.append(btn);
+    tr.append(
+      element("td", "", `${r.patient.name} (${r.patient.mrn})`),
+      element("td", "", r.patient.ward),
+      element("td", "", r.date),
+      element("td", "", r.test),
+      element("td", "", r.value),
+      flagTd,
+      actTd,
+    );
+    tbody.append(tr);
+  }
+  table.append(tbody);
+  wrap.append(table);
+  card.append(wrap);
+  board.replaceChildren(card);
 }
 
 $("#patient-search").addEventListener("input", (e) => renderPatientsDirectory(e.target.value));
@@ -1014,6 +1167,9 @@ async function start() {
     await loadHistory();
     renderDashboard();
     renderPatientsDirectory();
+    if (window.location.hash.startsWith("#/patient/")) {
+      openPatientPage(window.location.hash.slice(10));
+    }
   } catch {
     setStatus("The classroom examples could not load. Restart the app and refresh this page.", "notice");
   }

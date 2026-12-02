@@ -197,6 +197,27 @@ textarea { padding: 10px; line-height: 1.55; resize: vertical; }
 .eval-case-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfd; font-size: 12px; }
 .pass-pill { background: #e2f2ed; color: var(--teal-dark); padding: 2px 7px; border-radius: 999px; font-weight: 700; }
 .fail-pill { background: #fdeaea; color: #8c2323; padding: 2px 7px; border-radius: 999px; font-weight: 700; }
+.patients-cards-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.patient-dir-card { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 10px; box-shadow: 0 3px 12px #15293608; transition: transform .15s ease, border-color .15s ease; }
+.patient-dir-card:hover { transform: translateY(-2px); border-color: #88bfb6; }
+.pp-layout { display: grid; gap: 18px; }
+.pp-two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.pp-card { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+.pp-card h3 { font-size: 16px; margin-bottom: 10px; color: var(--ink); }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th, .data-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.data-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 750; }
+.flag-high { background: #fdeaea; color: #8c2323; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+.flag-low { background: #fff4e5; color: #8a4b00; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+.flag-normal { background: #e8f6f2; color: var(--teal-dark); padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+.wards-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.ward-card { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 10px; }
+.ward-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.ward-occ { font-size: 12px; font-weight: 700; color: var(--teal-dark); }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 1050px) {
+  .patients-cards-grid, .wards-grid, .pp-two-col { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 900px) {
   .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-inline: 16px; }
   .lab-layout { grid-template-columns: minmax(0, 1fr); }

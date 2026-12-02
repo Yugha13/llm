@@ -4,14 +4,41 @@
     "name": "Rajesh Kumar",
     "age": 64,
     "sex": "Male",
+    "dob": "1962-04-18",
+    "blood_group": "O+",
+    "phone": "+91 98401 22190",
+    "emergency_contact": "Lakshmi Kumar (Spouse) · +91 98401 22191",
+    "insurance": "Star Health Gold · Policy #SH-88412",
     "ward": "Ward 3B · Bed 12",
+    "ward_id": "ward-3b",
+    "bed": "Bed 12",
     "status": "Admitted",
+    "acuity": "Moderate",
     "attending": "Dr. A. Nair (Pulmonology)",
-    "allergies": ["Penicillin"],
-    "vitals": {"bp": "146/88 mmHg", "hr": "96 bpm", "temp": "38.4 °C", "spo2": "93%"},
+    "allergies": ["Penicillin (Rash)"],
+    "vitals": {"bp": "146/88 mmHg", "hr": "96 bpm", "temp": "38.4 °C", "spo2": "93%", "bmi": "27.4"},
+    "family_history": [
+      {"relation": "Father", "condition": "Essential hypertension & COPD", "onset_age": 59, "risk_implication": "High cardiopulmonary risk; monitor airway & BP"},
+      {"relation": "Mother", "condition": "Type 2 diabetes mellitus", "onset_age": 62, "risk_implication": "Screen HbA1c & fasting glucose annually"},
+      {"relation": "Sibling (Brother)", "condition": "Essential hypertension", "onset_age": 55, "risk_implication": "Strong familial hypertension predisposition"}
+    ],
     "past_history": [
-      "Essential hypertension (diagnosed 2019, on amlodipine 5 mg)",
+      "Essential hypertension (diagnosed 2019, controlled on amlodipine)",
       "Former smoker (15 pack-years, quit 2020)"
+    ],
+    "medications": [
+      {"name": "Amlodipine", "dose": "5 mg", "freq": "Once daily (PO)"},
+      {"name": "Ceftriaxone", "dose": "1 g", "freq": "IV q24h (Inpatient)"},
+      {"name": "Azithromycin", "dose": "500 mg", "freq": "PO daily x 5 days"}
+    ],
+    "lab_history": [
+      {"date": "2026-11-07", "test": "WBC Count", "value": "12.8 × 10^9/L", "flag": "high"},
+      {"date": "2026-11-07", "test": "Serum Creatinine", "value": "0.9 mg/dL", "flag": "normal"},
+      {"date": "2026-11-07", "test": "Blood Culture", "value": "No growth", "flag": "normal"}
+    ],
+    "past_admissions": [
+      {"date": "2024-08-14", "reason": "Hypertensive urgency workup", "icd10": "I10", "outcome": "Discharged on Amlodipine"},
+      {"date": "2023-01-19", "reason": "Acute bronchitis", "icd10": "J20.9", "outcome": "Resolved with outpatient care"}
     ],
     "case_id": "pneumonia",
     "admission_summary": "Admitted with 3-day productive cough, fever, and right lower lobe opacity; treated with inpatient antibiotics and discharged home.",
@@ -41,15 +68,39 @@
     "name": "Priya Sharma",
     "age": 52,
     "sex": "Female",
+    "dob": "1974-09-11",
+    "blood_group": "A+",
+    "phone": "+91 98204 55102",
+    "emergency_contact": "Rohan Sharma (Spouse) · +91 98204 55103",
+    "insurance": "HDFC Ergo Optima · Policy #HE-44901",
     "ward": "Outpatient Clinic · Room 4",
+    "ward_id": "outpatient",
+    "bed": "Room 4",
     "status": "Outpatient Follow-up",
+    "acuity": "Low",
     "attending": "Dr. R. Menon (Internal Medicine)",
     "allergies": ["NKDA"],
-    "vitals": {"bp": "134/82 mmHg", "hr": "76 bpm", "temp": "36.8 °C", "spo2": "99%"},
+    "vitals": {"bp": "134/82 mmHg", "hr": "76 bpm", "temp": "36.8 °C", "spo2": "99%", "bmi": "28.9"},
+    "family_history": [
+      {"relation": "Mother", "condition": "Iron deficiency anemia & Type 2 diabetes", "onset_age": 48, "risk_implication": "Monitor ferritin/hemoglobin & glycemic control"},
+      {"relation": "Father", "condition": "Hyperlipidemia & Hypertension", "onset_age": 54, "risk_implication": "High metabolic syndrome hereditary risk"}
+    ],
     "past_history": [
       "Type 2 diabetes mellitus (since 2021, on metformin)",
       "Hyperlipidemia (on atorvastatin 20 mg)",
-      "Family history: Mother had iron deficiency anemia"
+      "Essential hypertension (borderline, home BP monitoring)"
+    ],
+    "medications": [
+      {"name": "Metformin", "dose": "500 mg", "freq": "Twice daily (PO)"},
+      {"name": "Atorvastatin", "dose": "20 mg", "freq": "Once nightly (PO)"}
+    ],
+    "lab_history": [
+      {"date": "2026-11-11", "test": "Hemoglobin A1c", "value": "6.8%", "flag": "high"},
+      {"date": "2026-11-11", "test": "Serum Creatinine", "value": "0.8 mg/dL", "flag": "normal"},
+      {"date": "2026-05-10", "test": "LDL Cholesterol", "value": "142 mg/dL", "flag": "high"}
+    ],
+    "past_admissions": [
+      {"date": "2025-03-22", "reason": "Metabolic syndrome & lipid clinic review", "icd10": "E11.9, E78.5", "outcome": "Outpatient follow-up"}
     ],
     "case_id": "follow-up",
     "admission_summary": "Routine metabolic follow-up with home BP review and HbA1c 6.8%; chronic comorbidities confirmed.",
@@ -73,14 +124,38 @@
     "name": "Arjun Patel",
     "age": 71,
     "sex": "Male",
+    "dob": "1955-01-29",
+    "blood_group": "B+",
+    "phone": "+91 98980 77312",
+    "emergency_contact": "Kavita Patel (Daughter) · +91 98980 77313",
+    "insurance": "CGHS Senior · Card #CG-10924",
     "ward": "Step-Down Unit · Bed 04",
+    "ward_id": "step-down",
+    "bed": "Bed 04",
     "status": "Critical Watch",
+    "acuity": "High",
     "attending": "Dr. S. Iyer (Nephrology)",
-    "allergies": ["Sulfa drugs"],
-    "vitals": {"bp": "108/68 mmHg", "hr": "102 bpm", "temp": "37.1 °C", "spo2": "97%"},
+    "allergies": ["Sulfa drugs (Anaphylaxis)"],
+    "vitals": {"bp": "108/68 mmHg", "hr": "102 bpm", "temp": "37.1 °C", "spo2": "97%", "bmi": "24.1"},
+    "family_history": [
+      {"relation": "Father", "condition": "Chronic kidney disease", "onset_age": 68, "risk_implication": "High renal vulnerability; avoid nephrotoxic agents"},
+      {"relation": "Mother", "condition": "Essential hypertension", "onset_age": 60, "risk_implication": "Monitor renal perfusion & BP targets"}
+    ],
     "past_history": [
       "Benign prostatic hyperplasia (2022)",
       "Recurrent dehydration episodes"
+    ],
+    "medications": [
+      {"name": "Normal Saline (0.9% NaCl)", "dose": "1000 mL", "freq": "IV bolus & maintenance"},
+      {"name": "Tamsulosin", "dose": "0.4 mg", "freq": "Once daily (PO)"}
+    ],
+    "lab_history": [
+      {"date": "2026-11-13", "test": "Serum Creatinine", "value": "1.7 mg/dL", "flag": "high"},
+      {"date": "2026-11-13", "test": "Urine Culture", "value": "No growth", "flag": "normal"},
+      {"date": "2026-11-14", "test": "Serum Creatinine (Repeat)", "value": "1.2 mg/dL", "flag": "normal"}
+    ],
+    "past_admissions": [
+      {"date": "2025-11-02", "reason": "Acute urinary retention & BPH", "icd10": "N17.9", "outcome": "Resolved with catheterization"}
     ],
     "case_id": "kidney",
     "admission_summary": "Admitted for poor oral intake, dizziness, and elevated creatinine (1.7 mg/dL); AKI managed with IV hydration, UTI ruled out.",
@@ -110,14 +185,37 @@
     "name": "Meera Krishnan",
     "age": 38,
     "sex": "Female",
+    "dob": "1988-07-04",
+    "blood_group": "AB+",
+    "phone": "+91 98450 33821",
+    "emergency_contact": "Suresh Krishnan (Father) · +91 98450 33820",
+    "insurance": "ICICI Lombard Health · Policy #IL-77310",
     "ward": "ED Observation · Bed 07",
+    "ward_id": "ed-obs",
+    "bed": "Bed 07",
     "status": "Stabilized",
+    "acuity": "Moderate",
     "attending": "Dr. K. Rao (Emergency Medicine)",
-    "allergies": ["Aspirin"],
-    "vitals": {"bp": "122/78 mmHg", "hr": "98 bpm", "temp": "36.9 °C", "spo2": "95%"},
+    "allergies": ["Aspirin (Bronchospasm)"],
+    "vitals": {"bp": "122/78 mmHg", "hr": "98 bpm", "temp": "36.9 °C", "spo2": "95%", "bmi": "22.6"},
+    "family_history": [
+      {"relation": "Mother", "condition": "Bronchial asthma & Migraine", "onset_age": 24, "risk_implication": "Strong atopic / reactive airway inheritance"},
+      {"relation": "Sibling (Sister)", "condition": "Generalized anxiety disorder", "onset_age": 29, "risk_implication": "Familial anxiety & panic trigger overlap with dyspnea"}
+    ],
     "past_history": [
       "Childhood intermittent asthma",
       "Generalized anxiety disorder (managed with CBT)"
+    ],
+    "medications": [
+      {"name": "Albuterol Nebulizer", "dose": "2.5 mg", "freq": "q4h PRN wheezing"},
+      {"name": "Budesonide/Formoterol Inhaler", "dose": "160/4.5 mcg", "freq": "2 puffs BID"}
+    ],
+    "lab_history": [
+      {"date": "2026-11-20", "test": "Peak Expiratory Flow", "value": "310 L/min", "flag": "low"},
+      {"date": "2026-11-21", "test": "Peak Expiratory Flow (Post-Rx)", "value": "440 L/min", "flag": "normal"}
+    ],
+    "past_admissions": [
+      {"date": "2024-12-05", "reason": "Winter asthma flare", "icd10": "J45.909", "outcome": "Discharged from ED"}
     ],
     "case_id": "asthma-exacerbation",
     "admission_summary": "Presented to ED with wheezing and chest tightness; responded to nebulized albuterol and discharged with inhaler.",
@@ -141,15 +239,40 @@
     "name": "Vikram Desai",
     "age": 68,
     "sex": "Male",
+    "dob": "1958-11-15",
+    "blood_group": "O-",
+    "phone": "+91 98112 90445",
+    "emergency_contact": "Neha Desai (Spouse) · +91 98112 90446",
+    "insurance": "Max Bupa HeartBeat · Policy #MB-33109",
     "ward": "Cardiac Care Unit · Bed 02",
+    "ward_id": "ccu",
+    "bed": "Bed 02",
     "status": "Monitored",
+    "acuity": "High",
     "attending": "Dr. V. Kulkarni (Cardiology)",
     "allergies": ["NKDA"],
-    "vitals": {"bp": "152/90 mmHg", "hr": "118 bpm (irreg)", "temp": "36.7 °C", "spo2": "94%"},
+    "vitals": {"bp": "152/90 mmHg", "hr": "118 bpm (irreg)", "temp": "36.7 °C", "spo2": "94%", "bmi": "29.2"},
+    "family_history": [
+      {"relation": "Father", "condition": "Acute myocardial infarction (fatal)", "onset_age": 58, "risk_implication": "High premature coronary & arrhythmia risk"},
+      {"relation": "Mother", "condition": "Congestive heart failure & Atrial fibrillation", "onset_age": 66, "risk_implication": "Strong familial cardiomyopathy & AFib risk"}
+    ],
     "past_history": [
       "Essential hypertension (since 2016)",
-      "Coronary artery disease (stent 2023)",
+      "Coronary artery disease (DES stent to LAD in 2023)",
       "Paroxysmal atrial fibrillation"
+    ],
+    "medications": [
+      {"name": "Metoprolol Succinate", "dose": "50 mg", "freq": "Once daily (PO)"},
+      {"name": "Furosemide", "dose": "40 mg", "freq": "IV BID (Inpatient)"},
+      {"name": "Apixaban", "dose": "5 mg", "freq": "Twice daily (PO)"}
+    ],
+    "lab_history": [
+      {"date": "2026-11-15", "test": "NT-proBNP", "value": "2,450 pg/mL", "flag": "high"},
+      {"date": "2026-11-15", "test": "Serum Potassium", "value": "3.4 mEq/L", "flag": "low"},
+      {"date": "2026-11-16", "test": "Troponin I", "value": "0.02 ng/mL", "flag": "normal"}
+    ],
+    "past_admissions": [
+      {"date": "2023-06-10", "reason": "NSTEMI & PCI stenting", "icd10": "I21.9, I25.10", "outcome": "Successful LAD stent"}
     ],
     "case_id": "cardio-consult",
     "admission_summary": "Inpatient cardiology admission for rapid palpitations and bilateral leg swelling; rate control and diuresis achieved.",
@@ -165,6 +288,62 @@
         "title": "Discharge summary",
         "date": "2026-11-17",
         "text": "Hospital course: Heart rhythm controlled and fluid overload improved.\nDischarge diagnoses:\n- Atrial fibrillation.\n- Heart failure, unspecified.\n- Essential hypertension.\nDisposition: Discharged home with outpatient cardiology follow-up."
+      }
+    ]
+  },
+  {
+    "mrn": "PT-1182",
+    "name": "Ananya Nair",
+    "age": 45,
+    "sex": "Female",
+    "dob": "1981-02-14",
+    "blood_group": "A-",
+    "phone": "+91 98470 61209",
+    "emergency_contact": "Deepak Nair (Spouse) · +91 98470 61210",
+    "insurance": "United India Mediguard · Policy #UI-55821",
+    "ward": "ICU · Bed 01",
+    "ward_id": "icu",
+    "bed": "Bed 01",
+    "status": "Critical Watch",
+    "acuity": "High",
+    "attending": "Dr. M. Verghese (Critical Care)",
+    "allergies": ["Latex (Contact dermatitis)"],
+    "vitals": {"bp": "92/58 mmHg", "hr": "114 bpm", "temp": "39.1 °C", "spo2": "92%", "bmi": "23.8"},
+    "family_history": [
+      {"relation": "Mother", "condition": "Hypothyroidism & GERD", "onset_age": 42, "risk_implication": "Autoimmune thyroid predisposition"},
+      {"relation": "Maternal Aunt", "condition": "Recurrent urinary tract infections", "onset_age": 50, "risk_implication": "Monitor for complicated pyelonephritis / urosepsis"}
+    ],
+    "past_history": [
+      "Hypothyroidism (on levothyroxine 75 mcg)",
+      "Gastro-esophageal reflux disease without esophagitis"
+    ],
+    "medications": [
+      {"name": "Piperacillin-Tazobactam", "dose": "4.5 g", "freq": "IV q6h"},
+      {"name": "Levothyroxine", "dose": "75 mcg", "freq": "Once daily (PO)"},
+      {"name": "Pantoprazole", "dose": "40 mg", "freq": "IV daily"}
+    ],
+    "lab_history": [
+      {"date": "2026-11-24", "test": "WBC Count", "value": "18.4 × 10^9/L", "flag": "high"},
+      {"date": "2026-11-24", "test": "Serum Lactate", "value": "3.2 mmol/L", "flag": "high"},
+      {"date": "2026-11-24", "test": "Urine Culture", "value": "E. coli > 100k CFU/mL", "flag": "high"}
+    ],
+    "past_admissions": [
+      {"date": "2025-07-08", "reason": "Acute cystitis", "icd10": "N39.0", "outcome": "Treated with oral antibiotics"}
+    ],
+    "case_id": "",
+    "admission_summary": "ICU admission for urosepsis with fever 39.1°C, hypotension, and elevated lactate; broad-spectrum IV antibiotics initiated.",
+    "documents": [
+      {
+        "kind": "Physician note",
+        "title": "ICU Admission Note",
+        "date": "2026-11-24",
+        "text": "Presented with high fever, rigors, hypotension, and dysuria.\nAssessment:\n1. Sepsis, unspecified organism.\n2. Urinary tract infection, site not specified.\n3. Hypothyroidism, unspecified.\nPlan: Broad-spectrum IV antibiotics and fluid resuscitation initiated."
+      },
+      {
+        "kind": "Lab report",
+        "title": "ICU Sepsis Panel",
+        "date": "2026-11-24",
+        "text": "White blood cell count: 18.4 × 10^9/L (flagged high).\nLactate: 3.2 mmol/L (flagged high).\nUrine culture: Positive for E. coli."
       }
     ]
   }

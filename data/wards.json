@@ -1,0 +1,8 @@
+[
+  {"id": "icu", "name": "Intensive Care Unit (ICU)", "total_beds": 6, "floor": "Floor 4 · Critical Care", "lead": "Dr. M. Verghese"},
+  {"id": "ccu", "name": "Cardiac Care Unit (CCU)", "total_beds": 6, "floor": "Floor 4 · Cardiology", "lead": "Dr. V. Kulkarni"},
+  {"id": "step-down", "name": "Step-Down Unit", "total_beds": 8, "floor": "Floor 3 · Telemetry", "lead": "Dr. S. Iyer"},
+  {"id": "ward-3b", "name": "General Medicine Ward 3B", "total_beds": 12, "floor": "Floor 3 · Inpatient", "lead": "Dr. A. Nair"},
+  {"id": "ed-obs", "name": "ED Observation Unit", "total_beds": 10, "floor": "Ground Floor · Emergency", "lead": "Dr. K. Rao"},
+  {"id": "outpatient", "name": "Outpatient Specialty Clinic", "total_beds": 8, "floor": "Floor 1 · Ambulatory", "lead": "Dr. R. Menon"}
+]

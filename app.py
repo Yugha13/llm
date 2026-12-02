@@ -26,6 +26,7 @@ if _env_file.exists():
 
 CASES = json.loads((ROOT / "data" / "cases.json").read_text(encoding="utf-8"))
 PATIENTS = json.loads((ROOT / "data" / "patients.json").read_text(encoding="utf-8"))
+WARDS = json.loads((ROOT / "data" / "wards.json").read_text(encoding="utf-8"))
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
@@ -47,6 +48,7 @@ class ClinicalNotesServer(ThreadingHTTPServer):
             "catalog": [{key: row[key] for key in ("code", "description")} for row in CODEBOOK],
             "dataset": DATASET,
             "patients": PATIENTS,
+            "wards": WARDS,
         }
         super().__init__(address, handler)
 
